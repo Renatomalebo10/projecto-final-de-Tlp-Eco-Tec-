@@ -878,7 +878,6 @@ footer {
     animation: modalIn 0.3s ease;
 }
 
-/* Scroll personalizado para o modal */
 .modal::-webkit-scrollbar {
     width: 6px;
 }
@@ -893,7 +892,6 @@ footer {
     border-radius: 10px;
 }
 
-/* Formulário dentro do modal */
 #formCadastro {
     max-height: 65vh;
     overflow-y: auto;
@@ -902,49 +900,6 @@ footer {
 
 #formCadastro::-webkit-scrollbar {
     width: 4px;
-}
-
-/* Campos do formulário no modal */
-#formCadastro .form-group {
-    margin-bottom: 18px;
-}
-
-#formCadastro .form-group label {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--verde-escuro);
-    margin-bottom: 8px;
-    display: block;
-}
-
-#formCadastro .form-group input {
-    width: 100%;
-    padding: 12px 15px;
-    border: 2px solid #e9ecef;
-    border-radius: 10px;
-    font-size: 0.9rem;
-    transition: all 0.3s;
-}
-
-#formCadastro .form-group input:focus {
-    border-color: var(--verde-claro);
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
-}
-
-/* Botão de cadastro */
-#formCadastro .btn-primary {
-    background: var(--dourado);
-    color: var(--verde-escuro);
-    font-weight: 800;
-    padding: 14px;
-    border-radius: 12px;
-    width: 100%;
-}
-
-#formCadastro .btn-primary:hover {
-    background: #ffc107;
-    transform: translateY(-2px);
 }
 
 @keyframes modalIn {
@@ -1051,7 +1006,6 @@ footer {
     transform: translateY(-3px);
 }
 
-/* Loading Spinner */
 .loading-spinner {
     text-align: center;
     padding: 50px;

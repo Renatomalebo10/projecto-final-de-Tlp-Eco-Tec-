@@ -1,5 +1,5 @@
 -- ======================================================
--- BANCO DE DADOS ECOTEC ANGOLA - COMPLETO
+-- BANCO DE DADOS ECOTEC ANGOLA - SEM CRIPTOGRAFIA
 -- ======================================================
 
 DROP DATABASE IF EXISTS ecotec;
@@ -34,13 +34,13 @@ CREATE TABLE categoria (
     nome_categoria VARCHAR(100) NOT NULL
 );
 
--- 5. Tabela de Usuários
+-- 5. Tabela de Usuários (senha em texto plano)
 CREATE TABLE usuario (
     id_usuario INT AUTO_INCREMENT PRIMARY KEY,
     primeiro_nome VARCHAR(50) NOT NULL,
     ultimo_nome VARCHAR(50) NOT NULL,
     email VARCHAR(100) UNIQUE NOT NULL,
-    senha VARCHAR(255) NOT NULL,
+    senha VARCHAR(100) NOT NULL,
     telefone VARCHAR(20),
     bi VARCHAR(30) UNIQUE NOT NULL,
     tipo ENUM('cidadao', 'admin') NOT NULL DEFAULT 'cidadao',
@@ -48,7 +48,7 @@ CREATE TABLE usuario (
     data_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 6. Tabela de Ocorrências (Denúncias)
+-- 6. Tabela de Ocorrências
 CREATE TABLE ocorrencia (
     id_ocorrencia INT AUTO_INCREMENT PRIMARY KEY,
     titulo VARCHAR(150) NOT NULL,
@@ -72,10 +72,10 @@ CREATE TABLE ocorrencia (
 -- DADOS INICIAIS
 -- ======================================================
 
--- Província (apenas Luanda)
+-- 1. Província
 INSERT INTO provincia (id_provincia, nome_provincia) VALUES (1, 'Luanda');
 
--- Municípios de Luanda
+-- 2. Municípios
 INSERT INTO municipio (id_municipio, nome_municipio, id_provincia) VALUES 
 (1, 'Luanda', 1),
 (2, 'Cazenga', 1),
@@ -87,7 +87,7 @@ INSERT INTO municipio (id_municipio, nome_municipio, id_provincia) VALUES
 (8, 'Icolo e Bengo', 1),
 (9, 'Quiçama', 1);
 
--- Bairros
+-- 3. Bairros
 INSERT INTO bairro (id_bairro, nome_bairro, id_municipio) VALUES 
 (1, 'Ingombota', 1), (2, 'Maianga', 1), (3, 'Samba', 1), (4, 'Rangel', 1), 
 (5, 'Sambizanga', 1), (6, 'Neves Bendinha', 1), (7, 'Rocha Pinto', 1),
@@ -101,7 +101,7 @@ INSERT INTO bairro (id_bairro, nome_bairro, id_municipio) VALUES
 (24, 'Catete', 8), (25, 'Bom Jesus', 8),
 (26, 'Muxima', 9), (27, 'Cabo Ledo', 9);
 
--- Categorias
+-- 4. Categorias
 INSERT INTO categoria (id_categoria, nome_categoria) VALUES 
 (1, 'Lixo / Resíduos Ilegais'),
 (2, 'Poluição da Água'),
@@ -114,6 +114,17 @@ INSERT INTO categoria (id_categoria, nome_categoria) VALUES
 (9, 'Construção ilegal'),
 (10, 'Outro');
 
--- Usuário Admin padrão (senha: Admin123@)
-INSERT INTO usuario (primeiro_nome, ultimo_nome, email, senha, telefone, bi, tipo) VALUES 
-('Administrador', 'EcoTec', 'admin@ecotec.ao', '$2a$10$N9qo8uLOickgx2ZMRZoMy.MqrC6qMqK9v.qjK9v.qjK9v.qjK9v.qj', '+244 999 999 999', 'ADMIN001', 'admin');
+-- 5. USUÁRIOS COM SENHA EM TEXTO PLANO (SEM CRIPTOGRAFIA)
+INSERT INTO usuario (id_usuario, primeiro_nome, ultimo_nome, email, senha, telefone, bi, tipo, status) VALUES 
+(1, 'Administrador', 'EcoTec', 'admin@ecotec.ao', 'Admin123@', '+244 999 999 999', 'ADMIN001', 'admin', 'ativo'),
+(2, 'Usuário', 'Teste', 'teste@email.com', 'teste123', '+244 923 456 789', 'TESTE001', 'cidadao', 'ativo');
+
+ALTER TABLE usuario AUTO_INCREMENT = 3;
+
+-- 6. Denúncias de exemplo
+INSERT INTO ocorrencia (titulo, descricao, foto_url, status, id_usuario, id_categoria, id_provincia, id_municipio, id_bairro) VALUES 
+('Lixo acumulado na Ingombota', 'Há um acúmulo enorme de lixo há mais de 2 semanas na Rua 1 de Maio, causando mau cheiro e atraindo ratos.', NULL, 'pendente', 2, 1, 1, 1, 1),
+('Poluição do Rio Kwanza', 'Despejo de esgoto industrial no rio perto da Barra do Kwanza, afetando a pesca local.', NULL, 'em_analise', 2, 2, 1, 4, 16),
+('Desmatamento na Palanca', 'Área de mata está sendo derrubada ilegalmente para construção irregular no bairro Palanca.', NULL, 'resolvido', 2, 4, 1, 7, 22);
+
+SELECT '✅ Banco de dados ECOTEC criado com sucesso!' as Mensagem;

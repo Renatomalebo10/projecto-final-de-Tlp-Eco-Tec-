@@ -318,7 +318,7 @@
     </div>
 </footer>
 
-<!-- MODAL LOGIN/CADASTRO - CORRIGIDO COM TODOS OS CAMPOS -->
+<!-- MODAL LOGIN/CADASTRO -->
 <div class="modal-overlay" id="modalOverlay" onclick="closeModalIfBG(event)">
     <div class="modal" style="max-width: 550px;">
         <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
@@ -344,12 +344,11 @@
             </button>
         </div>
         
-        <!-- Cadastro - TODOS OS CAMPOS VISÍVEIS -->
+        <!-- Cadastro -->
         <div id="formCadastro" style="display: none;">
             <h2 style="font-family: 'Playfair Display', serif; color: var(--verde-escuro);">Criar Conta</h2>
             <p style="margin-bottom: 20px; color: #666;">Junte-se à comunidade EcoTec Angola</p>
             
-            <!-- Nome Completo -->
             <div class="form-row" style="gap: 15px; margin-bottom: 15px;">
                 <div class="form-group" style="flex: 1;">
                     <label><i class="fas fa-user"></i> Primeiro Nome *</label>
@@ -361,13 +360,11 @@
                 </div>
             </div>
             
-            <!-- Email -->
             <div class="form-group" style="margin-bottom: 15px;">
                 <label><i class="fas fa-envelope"></i> Email *</label>
                 <input type="email" id="cadEmail" placeholder="exemplo@email.com" style="width: 100%; padding: 12px;">
             </div>
             
-            <!-- Telefone e BI -->
             <div class="form-row" style="gap: 15px; margin-bottom: 15px;">
                 <div class="form-group" style="flex: 1;">
                     <label><i class="fas fa-phone"></i> Telefone</label>
@@ -379,14 +376,12 @@
                 </div>
             </div>
             
-            <!-- Senha -->
             <div class="form-group" style="margin-bottom: 15px;">
                 <label><i class="fas fa-lock"></i> Palavra-passe *</label>
                 <input type="password" id="cadSenha" placeholder="Mínimo 6 caracteres" style="width: 100%; padding: 12px;">
                 <small style="color: #888; font-size: 0.7rem;">A senha deve ter pelo menos 6 caracteres</small>
             </div>
             
-            <!-- Botão -->
             <button class="btn-primary" style="width: 100%; justify-content: center; margin-top: 10px;" onclick="registrar()">
                 <i class="fas fa-user-plus"></i> Criar Conta Grátis
             </button>

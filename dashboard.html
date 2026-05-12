@@ -28,7 +28,6 @@
         --sombra: 0 4px 12px rgba(0,0,0,0.08);
     }
     
-    /* Admin Nav */
     .admin-nav {
         background: var(--verde-escuro);
         padding: 15px 30px;
@@ -85,14 +84,12 @@
         background: #dc3545;
     }
     
-    /* Dashboard Container */
     .dashboard-container {
         max-width: 1400px;
         margin: 0 auto;
         padding: 100px 24px 40px;
     }
     
-    /* Header */
     .dashboard-header {
         background: linear-gradient(135deg, var(--verde-escuro), var(--verde-medio));
         border-radius: var(--radius);
@@ -108,11 +105,6 @@
         margin-bottom: 8px;
     }
     
-    .dashboard-header p {
-        opacity: 0.9;
-    }
-    
-    /* Stats Grid */
     .stats-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -157,7 +149,6 @@
     .stat-card.resolvido i { color: #0f5132; }
     .stat-card.usuarios i { color: #5d4037; }
     
-    /* Tabs */
     .dashboard-tabs {
         display: flex;
         gap: 12px;
@@ -181,11 +172,6 @@
         color: white;
     }
     
-    .tab-btn:hover:not(.active) {
-        background: var(--verde-palido);
-    }
-    
-    /* Tables */
     .table-container {
         background: white;
         border-radius: var(--radius);
@@ -214,7 +200,6 @@
         background: var(--verde-palido);
     }
     
-    /* Status Select */
     .status-select {
         padding: 6px 12px;
         border-radius: 8px;
@@ -228,7 +213,6 @@
     .status-select.em_analise { background: #cfe2ff; color: #084298; }
     .status-select.resolvido { background: #d1e7dd; color: #0f5132; }
     
-    /* User Status Badge */
     .user-status-badge {
         display: inline-block;
         padding: 4px 12px;
@@ -240,7 +224,6 @@
     .user-status-badge.ativo { background: #d1e7dd; color: #0f5132; }
     .user-status-badge.bloqueado { background: #f8d7da; color: #721c24; }
     
-    /* Action Buttons */
     .btn-action {
         background: none;
         border: none;
@@ -265,7 +248,6 @@
         color: #999;
     }
     
-    /* Back Button */
     .back-home {
         position: fixed;
         bottom: 30px;
@@ -289,39 +271,31 @@
         background: var(--verde-claro);
     }
     
-    /* Responsive */
     @media (max-width: 768px) {
         .dashboard-container {
             padding: 90px 16px 30px;
         }
-        
         th, td {
             padding: 8px 10px;
             font-size: 0.75rem;
         }
-        
         .stats-grid {
             grid-template-columns: repeat(2, 1fr);
             gap: 12px;
         }
-        
         .stat-card {
             padding: 15px;
         }
-        
         .stat-card .stat-value {
             font-size: 1.3rem;
         }
-        
         .tab-btn {
             padding: 8px 16px;
             font-size: 0.8rem;
         }
-        
         .dashboard-header {
             padding: 25px;
         }
-        
         .dashboard-header h1 {
             font-size: 1.5rem;
         }
@@ -331,15 +305,12 @@
         .stats-grid {
             grid-template-columns: 1fr;
         }
-        
         .admin-nav {
             padding: 10px 15px;
         }
-        
         .admin-title {
             font-size: 0.8rem;
         }
-        
         .btn-logout {
             padding: 5px 12px;
             font-size: 0.75rem;
@@ -363,7 +334,6 @@
         <p>Gerencie as denúncias e usuários da plataforma</p>
     </div>
     
-    <!-- Stats Cards -->
     <div class="stats-grid" id="statsGrid">
         <div class="stat-card total">
             <i class="fas fa-exclamation-triangle"></i>
@@ -392,13 +362,11 @@
         </div>
     </div>
     
-    <!-- Tabs -->
     <div class="dashboard-tabs">
         <button class="tab-btn active" onclick="switchTab('denuncias')"><i class="fas fa-list"></i> Denúncias</button>
         <button class="tab-btn" onclick="switchTab('usuarios')"><i class="fas fa-users"></i> Usuários</button>
     </div>
     
-    <!-- Denúncias Table -->
     <div id="denunciasTab" class="table-container">
         <table>
             <thead>
@@ -410,7 +378,6 @@
         </table>
     </div>
     
-    <!-- Usuários Table -->
     <div id="usuariosTab" class="table-container" style="display: none;">
         <table>
             <thead>
@@ -432,7 +399,6 @@ async function verificarSessao() {
     try {
         const response = await fetch('/api/auth/session');
         const data = await response.json();
-        
         if (!data.authenticated || data.user.tipo !== 'admin') {
             window.location.href = 'index.html';
             return;
@@ -452,7 +418,6 @@ async function carregarStats() {
     try {
         const response = await fetch('/api/admin/stats');
         const stats = await response.json();
-        
         document.getElementById('totalDenuncias').textContent = stats.totalDenuncias;
         document.getElementById('pendentes').textContent = stats.pendentes;
         document.getElementById('emAnalise').textContent = stats.emAnalise;
@@ -507,7 +472,6 @@ async function atualizarStatus(id, status) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status })
         });
-        
         const data = await response.json();
         if (data.success) {
             showToast('Status atualizado com sucesso!');
@@ -560,7 +524,6 @@ async function toggleUsuarioStatus(id, novoStatus) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status: novoStatus })
         });
-        
         const data = await response.json();
         if (data.success) {
             showToast(`Usuário ${novoStatus === 'ativo' ? 'ativado' : 'bloqueado'} com sucesso!`);
@@ -612,10 +575,7 @@ function showToast(msg, type = 'success') {
         box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     `;
     document.body.appendChild(toast);
-    
-    setTimeout(() => {
-        toast.remove();
-    }, 3000);
+    setTimeout(() => toast.remove(), 3000);
 }
 
 function escapeHtml(text) {

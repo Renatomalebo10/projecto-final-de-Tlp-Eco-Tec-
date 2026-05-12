@@ -6,7 +6,6 @@ const path = require('path');
 const multer = require('multer');
 const fs = require('fs');
 const mysql = require('mysql2');
-const bcrypt = require('bcryptjs');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -32,7 +31,7 @@ app.use(express.static(__dirname));
 
 // Sessão
 app.use(session({
-    secret: process.env.SESSION_SECRET || 'ecotec_secret_key',
+    secret: process.env.SESSION_SECRET || 'ecotec_secret_key_2026',
     resave: false,
     saveUninitialized: false,
     cookie: { maxAge: 24 * 60 * 60 * 1000 }
@@ -73,44 +72,79 @@ const isAdmin = async (req, res, next) => {
     try {
         const [rows] = await db.query('SELECT tipo FROM usuario WHERE id_usuario = ?', [req.session.userId]);
         if (rows.length > 0 && rows[0].tipo === 'admin') next();
-        else res.status(403).json({ error: 'Acesso negado' });
+        else res.status(403).json({ error: 'Acesso negado. Apenas administradores.' });
     } catch (error) {
         res.status(500).json({ error: 'Erro ao verificar permissões' });
     }
 };
 
 // ==================== ROTAS DE AUTENTICAÇÃO ====================
+// LOGIN - COMPARAÇÃO DIRETA SEM CRIPTOGRAFIA
 app.post('/api/auth/login', async (req, res) => {
     const { email, senha } = req.body;
-    if (!email || !senha) return res.status(400).json({ error: 'Preencha email e senha' });
+    
+    console.log('🔐 Tentativa de login:', { email });
+    
+    if (!email || !senha) {
+        return res.status(400).json({ error: 'Preencha email e senha' });
+    }
     
     try {
         const [rows] = await db.query('SELECT * FROM usuario WHERE email = ?', [email]);
-        if (rows.length === 0) return res.status(401).json({ error: 'Email ou senha incorretos' });
+        
+        if (rows.length === 0) {
+            console.log('❌ Usuário não encontrado:', email);
+            return res.status(401).json({ error: 'Email ou senha incorretos' });
+        }
         
         const user = rows[0];
-        if (user.status === 'bloqueado') return res.status(401).json({ error: 'Conta bloqueada' });
+        console.log('✅ Usuário encontrado:', { 
+            id: user.id_usuario, 
+            email: user.email, 
+            tipo: user.tipo, 
+            status: user.status,
+            senha_no_banco: user.senha,
+            senha_digitada: senha
+        });
         
-        const senhaValida = await bcrypt.compare(senha, user.senha);
-        if (!senhaValida) return res.status(401).json({ error: 'Email ou senha incorretos' });
+        if (user.status === 'bloqueado') {
+            return res.status(401).json({ error: 'Conta bloqueada. Contacte o administrador.' });
+        }
+        
+        // COMPARAÇÃO DIRETA SEM CRIPTOGRAFIA
+        const senhaValida = (senha === user.senha);
+        console.log('🔑 Senha válida (comparação direta):', senhaValida);
+        
+        if (!senhaValida) {
+            return res.status(401).json({ error: 'Email ou senha incorretos' });
+        }
         
         req.session.userId = user.id_usuario;
         req.session.userTipo = user.tipo;
         req.session.userNome = user.primeiro_nome + ' ' + user.ultimo_nome;
         
+        console.log('🎉 Login bem sucedido!');
+        
         res.json({
             success: true,
-            user: { id: user.id_usuario, nome: user.primeiro_nome + ' ' + user.ultimo_nome, email: user.email, tipo: user.tipo }
+            user: {
+                id: user.id_usuario,
+                nome: user.primeiro_nome + ' ' + user.ultimo_nome,
+                email: user.email,
+                tipo: user.tipo
+            }
         });
     } catch (error) {
+        console.error('Erro no login:', error);
         res.status(500).json({ error: 'Erro ao fazer login' });
     }
 });
 
+// REGISTRO - SEM CRIPTOGRAFIA
 app.post('/api/auth/register', async (req, res) => {
     const { primeiro_nome, ultimo_nome, email, senha, telefone, bi } = req.body;
     
-    console.log('Dados recebidos:', { primeiro_nome, ultimo_nome, email, telefone, bi });
+    console.log('📝 Tentativa de registro:', { primeiro_nome, ultimo_nome, email });
     
     if (!primeiro_nome || !ultimo_nome || !email || !senha || !bi) {
         return res.status(400).json({ error: 'Preencha todos os campos obrigatórios (*)' });
@@ -130,24 +164,26 @@ app.post('/api/auth/register', async (req, res) => {
             return res.status(400).json({ error: 'Email ou BI já cadastrado' });
         }
         
-        const senhaHash = await bcrypt.hash(senha, 10);
+        // Salva a senha em texto plano (sem criptografia)
         const [result] = await db.query(
-            'INSERT INTO usuario (primeiro_nome, ultimo_nome, email, senha, telefone, bi, tipo) VALUES (?, ?, ?, ?, ?, ?, "cidadao")',
-            [primeiro_nome, ultimo_nome, email, senhaHash, telefone || null, bi]
+            'INSERT INTO usuario (primeiro_nome, ultimo_nome, email, senha, telefone, bi, tipo, status) VALUES (?, ?, ?, ?, ?, ?, "cidadao", "ativo")',
+            [primeiro_nome, ultimo_nome, email, senha, telefone || null, bi]
         );
+        
+        console.log('✅ Usuário registrado com sucesso:', result.insertId);
         
         req.session.userId = result.insertId;
         req.session.userTipo = 'cidadao';
         req.session.userNome = primeiro_nome + ' ' + ultimo_nome;
         
-        res.json({ 
-            success: true, 
-            user: { 
-                id: result.insertId, 
-                nome: primeiro_nome + ' ' + ultimo_nome, 
-                email: email, 
-                tipo: 'cidadao' 
-            } 
+        res.json({
+            success: true,
+            user: {
+                id: result.insertId,
+                nome: primeiro_nome + ' ' + ultimo_nome,
+                email: email,
+                tipo: 'cidadao'
+            }
         });
     } catch (error) {
         console.error('Erro no registro:', error);
@@ -161,20 +197,32 @@ app.post('/api/auth/logout', (req, res) => {
 });
 
 app.get('/api/auth/session', async (req, res) => {
-    if (!req.session || !req.session.userId) return res.json({ authenticated: false });
+    if (!req.session || !req.session.userId) {
+        return res.json({ authenticated: false });
+    }
+    
     try {
-        const [rows] = await db.query('SELECT id_usuario, primeiro_nome, ultimo_nome, email, tipo FROM usuario WHERE id_usuario = ?', [req.session.userId]);
-        if (rows.length === 0) return res.json({ authenticated: false });
-        res.json({ 
-            authenticated: true, 
-            user: { 
-                id: rows[0].id_usuario, 
-                nome: rows[0].primeiro_nome + ' ' + rows[0].ultimo_nome, 
-                email: rows[0].email, 
-                tipo: rows[0].tipo 
-            } 
+        const [rows] = await db.query(
+            'SELECT id_usuario, primeiro_nome, ultimo_nome, email, tipo FROM usuario WHERE id_usuario = ?',
+            [req.session.userId]
+        );
+        
+        if (rows.length === 0) {
+            req.session.destroy();
+            return res.json({ authenticated: false });
+        }
+        
+        res.json({
+            authenticated: true,
+            user: {
+                id: rows[0].id_usuario,
+                nome: rows[0].primeiro_nome + ' ' + rows[0].ultimo_nome,
+                email: rows[0].email,
+                tipo: rows[0].tipo
+            }
         });
     } catch (error) {
+        console.error('Erro ao verificar sessão:', error);
         res.status(500).json({ error: 'Erro ao verificar sessão' });
     }
 });
@@ -361,7 +409,10 @@ app.post('/api/upload', upload.single('foto'), (req, res) => {
 
 // ==================== INICIAR SERVIDOR ====================
 app.listen(PORT, () => {
-    console.log(`🚀 EcoTec rodando em http://localhost:${PORT}`);
+    console.log(`\n🚀 EcoTec rodando em http://localhost:${PORT}`);
     console.log(`📊 Dashboard: http://localhost:${PORT}/dashboard.html`);
-    console.log(`🔑 Admin: admin@ecotec.ao | Senha: Admin123@`);
+    console.log(`\n🔑 CREDENCIAIS DE ACESSO (SENHA EM TEXTO PLANO):`);
+    console.log(`   Admin: admin@ecotec.ao | Senha: Admin123@`);
+    console.log(`   Teste: teste@email.com | Senha: teste123`);
+    console.log(`\n⚠️  Certifique-se que o banco de dados está rodando!\n`);
 });

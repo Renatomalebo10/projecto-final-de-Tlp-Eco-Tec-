@@ -134,11 +134,6 @@ async function registrar() {
         return;
     }
     
-    if (bi.length < 4) {
-        showToast('Digite um número de BI válido', 'error');
-        return;
-    }
-    
     try {
         const response = await fetch('/api/auth/register', {
             method: 'POST',
@@ -172,8 +167,7 @@ async function registrar() {
             showToast(data.error, 'error');
         }
     } catch (error) {
-        console.error('Erro:', error);
-        showToast('Erro ao conectar com o servidor', 'error');
+        showToast('Erro ao registrar', 'error');
     }
 }
 
