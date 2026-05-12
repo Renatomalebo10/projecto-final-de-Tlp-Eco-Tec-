@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>EcoTec Angola - Plataforma de Denúncias Ambientais</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800;900&family=Nunito:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading-bar"></div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+    <i class="fas fa-check-circle"></i>
+    <span id="toastMsg">Ação realizada com sucesso!</span>
+</div>
+
+<!-- NAVEGAÇÃO -->
+<nav>
+    <a href="#home" class="logo">
+        <div class="logo-icon">
+            <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="2" y="7" width="28" height="20" rx="4" fill="white" opacity="0.95"/>
+                <circle cx="16" cy="17" r="7" fill="#1a5c2a"/>
+                <circle cx="16" cy="17" r="4.5" fill="white" opacity="0.95"/>
+                <circle cx="16" cy="17" r="3" fill="#2d8a45"/>
+                <path d="M22 9 Q26 6 28 9 Q25 12 22 9Z" fill="#1a5c2a"/>
+            </svg>
+        </div>
+        <span class="logo-text">Eco<span>Tec</span></span>
+    </a>
+    
+    <ul>
+        <li><a href="#home" class="active">Início</a></li>
+        <li><a href="#como">Como Funciona</a></li>
+        <li><a href="#denuncia">Denunciar</a></li>
+        <li><a href="#ocorrencias">Ocorrências</a></li>
+        <li><a href="#historia">História</a></li>
+        <li><a href="#devs">Equipa</a></li>
+    </ul>
+    
+    <div class="nav-btns" id="navBtns">
+        <button class="btn-login" onclick="openModal('login')"><i class="fas fa-sign-in-alt"></i> Entrar</button>
+        <button class="btn-cadastro" onclick="openModal('cadastro')"><i class="fas fa-user-plus"></i> Cadastrar</button>
+    </div>
+    
+    <div class="user-info" id="userInfo" style="display:none;">
+        <span id="userName"></span>
+        <button class="btn-dashboard" id="btnDashboard" style="display:none;" onclick="window.location.href='dashboard.html'">
+            <i class="fas fa-chart-line"></i> Dashboard
+        </button>
+        <button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+    </div>
+    
+    <button class="hamburger" onclick="toggleMenu()">
+        <span></span><span></span><span></span>
+    </button>
+</nav>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobileMenu">
+    <a href="#home" onclick="closeMenu()"><i class="fas fa-home"></i> Início</a>
+    <a href="#como" onclick="closeMenu()"><i class="fas fa-info-circle"></i> Como Funciona</a>
+    <a href="#denuncia" onclick="closeMenu()"><i class="fas fa-camera"></i> Denunciar</a>
+    <a href="#ocorrencias" onclick="closeMenu()"><i class="fas fa-newspaper"></i> Ocorrências</a>
+    <a href="#historia" onclick="closeMenu()"><i class="fas fa-history"></i> História</a>
+    <a href="#devs" onclick="closeMenu()"><i class="fas fa-users"></i> Equipa</a>
+    <div class="m-divider"></div>
+    <div id="mobileAuthBtns">
+        <button class="btn-login" onclick="openModal('login');closeMenu()">Entrar</button>
+        <button class="btn-cadastro" onclick="openModal('cadastro');closeMenu()">Cadastrar</button>
+    </div>
+</div>
+
+<!-- HERO SECTION -->
+<section class="hero" id="home">
+    <div class="hero-bg"></div>
+    <div class="hero-leaves">
+        <div class="leaf-float">🌿</div>
+        <div class="leaf-float">🍃</div>
+        <div class="leaf-float">🌱</div>
+        <div class="leaf-float">🍀</div>
+        <div class="leaf-float">🌴</div>
+    </div>
+    <div class="hero-content">
+        <h1>Proteja o Meio Ambiente<br><em>Juntos Somos Mais Fortes</em></h1>
+        <p>Denuncie crimes ambientais com fotos, localize na sua província angolana e ajude a construir um país mais verde e sustentável.</p>
+        <div class="hero-actions">
+            <a href="#denuncia" class="btn-primary"><i class="fas fa-camera"></i> Fazer Denúncia</a>
+            <a href="#como" class="btn-outline-white"><i class="fas fa-play-circle"></i> Como Funciona</a>
+        </div>
+    </div>
+</section>
+
+<!-- COMO FUNCIONA -->
+<section class="section" id="como">
+    <div class="section-inner">
+        <span class="section-label"><i class="fas fa-info-circle"></i> Passo a Passo</span>
+        <h2 class="section-title">Como Fazer a Sua Denúncia</h2>
+        <p class="section-sub">Em apenas 4 passos simples, a sua denúncia chega às autoridades e à comunidade angolana.</p>
+        
+        <div class="steps-grid">
+            <div class="step-card">
+                <div class="step-num">1</div>
+                <i class="fas fa-camera" style="font-size: 2rem; color: var(--verde-claro); margin-bottom: 15px;"></i>
+                <h3>Fotografe o Problema</h3>
+                <p>Tire uma ou mais fotos do local com o seu telemóvel. Imagens claras têm mais impacto e credibilidade.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-num">2</div>
+                <i class="fas fa-map-marker-alt" style="font-size: 2rem; color: var(--verde-claro); margin-bottom: 15px;"></i>
+                <h3>Localize no Mapa</h3>
+                <p>Selecione a província, município e bairro exacta em Angola onde o problema está localizado.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-num">3</div>
+                <i class="fas fa-tag" style="font-size: 2rem; color: var(--verde-claro); margin-bottom: 15px;"></i>
+                <h3>Categorize o Problema</h3>
+                <p>Escolha o tipo de crime ambiental: lixo, poluição, desmatamento, caça ilegal, etc.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-num">4</div>
+                <i class="fas fa-paper-plane" style="font-size: 2rem; color: var(--verde-claro); margin-bottom: 15px;"></i>
+                <h3>Envie a Denúncia</h3>
+                <p>Submeta e acompanhe o estado da sua denúncia. A comunidade e as autoridades serão notificadas.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- MOTIVACIONAL -->
+<div class="motivacional">
+    <blockquote>"A Terra não pertence ao homem; o homem pertence à Terra. Tudo está interligado."</blockquote>
+    <cite>— Chefe Seattle · Adaptado para Angola Sustentável</cite>
+</div>
+
+<!-- FORMULÁRIO DE DENÚNCIA -->
+<section class="section" id="denuncia">
+    <div class="section-inner">
+        <span class="section-label"><i class="fas fa-edit"></i> Formulário</span>
+        <h2 class="section-title">Faça a Sua Denúncia Agora</h2>
+        <p class="section-sub">Preencha o formulário com os dados do problema ambiental que detectou na sua comunidade angolana.</p>
+        
+        <div class="form-container">
+            <form id="denunciaForm">
+                <div class="form-group">
+                    <label><i class="fas fa-heading"></i> Título da Denúncia *</label>
+                    <input type="text" id="titulo" placeholder="Ex: Acúmulo de lixo no bairro..." required>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-map"></i> Província *</label>
+                        <select id="provincia" required>
+                            <option value="">Carregando províncias...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-city"></i> Município *</label>
+                        <select id="municipio" required disabled>
+                            <option value="">Selecione primeiro a província</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-home"></i> Bairro *</label>
+                        <select id="bairro" required disabled>
+                            <option value="">Selecione primeiro o município</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-tags"></i> Categoria *</label>
+                    <select id="categoria" required>
+                        <option value="">Carregando categorias...</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> Descrição Detalhada *</label>
+                    <textarea id="descricao" rows="5" placeholder="Descreva o problema com detalhes: o que viu, há quanto tempo acontece, o impacto na comunidade, etc." required></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-image"></i> Foto da Ocorrência</label>
+                    <div class="upload-area" onclick="document.getElementById('fotoInput').click()">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p><strong>Clique para selecionar uma foto</strong></p>
+                        <small>Formatos: PNG, JPG, JPEG • Máximo 10MB</small>
+                    </div>
+                    <input type="file" id="fotoInput" accept="image/jpeg,image/png,image/jpg" style="display:none">
+                    <div id="previewFoto" style="display:none; margin-top: 15px;">
+                        <img id="previewImg" src="" alt="Preview" style="max-width: 150px; border-radius: 10px;">
+                        <button type="button" class="btn-remove" onclick="removerFoto()" style="margin-top: 10px; padding: 5px 10px; background: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer;">Remover</button>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; font-size: 1rem;">
+                    <i class="fas fa-paper-plane"></i> Enviar Denúncia
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- OCORRÊNCIAS -->
+<section class="section" id="ocorrencias">
+    <div class="section-inner">
+        <span class="section-label"><i class="fas fa-newspaper"></i> Comunidade</span>
+        <h2 class="section-title">Denúncias da Comunidade</h2>
+        <p class="section-sub">Fotos e relatos reais enviados pelos cidadãos angolanos. Sua denúncia pode salvar o meio ambiente!</p>
+        
+        <div id="loadingOcorrencias" class="loading-spinner" style="display: none;">
+            <i class="fas fa-spinner fa-spin"></i> Carregando denúncias...
+        </div>
+        
+        <div id="ocorrenciasGrid" class="ocorrencias-grid"></div>
+    </div>
+</section>
+
+<!-- HISTÓRIA -->
+<section class="section" id="historia">
+    <div class="section-inner">
+        <span class="section-label"><i class="fas fa-book-open"></i> Sobre Nós</span>
+        <h2 class="section-title">A Nossa História</h2>
+        <p style="font-size: 1rem; line-height: 1.8; margin-bottom: 20px;">O <strong>EcoTec Angola</strong> nasceu em 2025 da preocupação de três jovens desenvolvedores angolanos com a crescente degradação ambiental no país.</p>
+        <p style="font-size: 1rem; line-height: 1.8; margin-bottom: 20px;">A plataforma foi criada para dar voz aos cidadãos angolanos, permitindo que qualquer pessoa com um telemóvel pudesse documentar e reportar crimes ambientais de forma simples, rápida e segura.</p>
+        <p style="font-size: 1rem; line-height: 1.8;">Hoje, colaboramos com o Ministério do Ambiente angolano para garantir que as denúncias chegam a quem pode agir. Juntos, estamos a construir um futuro mais verde para Angola.</p>
+    </div>
+</section>
+
+<!-- EQUIPA -->
+<section class="section" id="devs">
+    <div class="section-inner">
+        <span class="section-label"><i class="fas fa-code"></i> A Equipa</span>
+        <h2 class="section-title">Os Três Fundadores</h2>
+        <p class="section-sub">Jovens angolanos apaixonados por tecnologia e pelo futuro do nosso país.</p>
+        
+        <div class="devs-grid">
+            <div class="dev-card">
+                <div class="dev-photo-wrap">
+                    <div class="dev-avatar-ring">
+                        <div class="dev-avatar-img" style="background-image: url('https://ui-avatars.com/api/?background=1a5c2a&color=fff&name=Renato+Malebo&size=120&length=2');"></div>
+                    </div>
+                    <div class="dev-photo-badge">CEO</div>
+                </div>
+                <div class="dev-info">
+                    <h3>Renato Malebo</h3>
+                    <span class="dev-role">CEO & Backend Developer</span>
+                    <p>Responsável pela arquitectura do sistema, base de dados e visão estratégica da plataforma.</p>
+                </div>
+            </div>
+            
+            <div class="dev-card">
+                <div class="dev-photo-wrap">
+                    <div class="dev-avatar-ring">
+                        <div class="dev-avatar-img" style="background-image: url('https://ui-avatars.com/api/?background=2d8a45&color=fff&name=Esmenio+Vieira&size=120&length=2');"></div>
+                    </div>
+                    <div class="dev-photo-badge">UI/UX</div>
+                </div>
+                <div class="dev-info">
+                    <h3>Esmenio Vieira</h3>
+                    <span class="dev-role">UI/UX Designer & Frontend</span>
+                    <p>Criou a identidade visual do EcoTec, o design da interface e a experiência do utilizador.</p>
+                </div>
+            </div>
+            
+            <div class="dev-card">
+                <div class="dev-photo-wrap">
+                    <div class="dev-avatar-ring">
+                        <div class="dev-avatar-img" style="background-image: url('https://ui-avatars.com/api/?background=0d3b1a&color=fff&name=Alberto+Tchipilica&size=120&length=2');"></div>
+                    </div>
+                    <div class="dev-photo-badge">DB</div>
+                </div>
+                <div class="dev-info">
+                    <h3>Alberto Tchipilica</h3>
+                    <span class="dev-role">Database Manager</span>
+                    <p>Desenvolveu e gere toda a infraestrutura da base de dados e segurança da plataforma.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+    <div class="footer-inner">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <span class="logo-text">Eco<span>Tec</span></span>
+                <p>A plataforma angolana de denúncias ecológicas. Juntos protegemos o nosso ambiente e o futuro de Angola.</p>
+            </div>
+            <div class="footer-col">
+                <h4>Navegação</h4>
+                <ul>
+                    <li><a href="#home" style="color: rgba(255,255,255,0.65);">Início</a></li>
+                    <li><a href="#como" style="color: rgba(255,255,255,0.65);">Como Funciona</a></li>
+                    <li><a href="#denuncia" style="color: rgba(255,255,255,0.65);">Fazer Denúncia</a></li>
+                    <li><a href="#ocorrencias" style="color: rgba(255,255,255,0.65);">Ocorrências</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Contacto</h4>
+                <ul>
+                    <li><i class="fas fa-map-marker-alt"></i> Luanda, Angola</li>
+                    <li><i class="fas fa-envelope"></i> info@ecotec.ao</li>
+                    <li><i class="fas fa-phone"></i> +244 953 186 393</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© 2026 EcoTec Angola. Todos os direitos reservados. Feito com 💚 em Luanda.</p>
+        </div>
+    </div>
+</footer>
+
+<!-- MODAL LOGIN/CADASTRO - CORRIGIDO COM TODOS OS CAMPOS -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalIfBG(event)">
+    <div class="modal" style="max-width: 550px;">
+        <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+        <div class="modal-tabs">
+            <button class="modal-tab active" onclick="switchTab('login')">Entrar</button>
+            <button class="modal-tab" onclick="switchTab('cadastro')">Cadastrar</button>
+        </div>
+        
+        <!-- Login -->
+        <div id="formLogin">
+            <h2 style="font-family: 'Playfair Display', serif; color: var(--verde-escuro);">Bem-vindo de volta!</h2>
+            <p style="margin-bottom: 20px; color: #666;">Entre na sua conta EcoTec Angola</p>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="loginEmail" placeholder="seuemail@dominio.ao">
+            </div>
+            <div class="form-group">
+                <label>Palavra-passe</label>
+                <input type="password" id="loginSenha" placeholder="••••••••">
+            </div>
+            <button class="btn-primary" style="width: 100%; justify-content: center;" onclick="login()">
+                <i class="fas fa-sign-in-alt"></i> Entrar
+            </button>
+        </div>
+        
+        <!-- Cadastro - TODOS OS CAMPOS VISÍVEIS -->
+        <div id="formCadastro" style="display: none;">
+            <h2 style="font-family: 'Playfair Display', serif; color: var(--verde-escuro);">Criar Conta</h2>
+            <p style="margin-bottom: 20px; color: #666;">Junte-se à comunidade EcoTec Angola</p>
+            
+            <!-- Nome Completo -->
+            <div class="form-row" style="gap: 15px; margin-bottom: 15px;">
+                <div class="form-group" style="flex: 1;">
+                    <label><i class="fas fa-user"></i> Primeiro Nome *</label>
+                    <input type="text" id="cadNome" placeholder="Ex: João" style="width: 100%; padding: 12px;">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label><i class="fas fa-user"></i> Último Nome *</label>
+                    <input type="text" id="cadSobrenome" placeholder="Ex: Silva" style="width: 100%; padding: 12px;">
+                </div>
+            </div>
+            
+            <!-- Email -->
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label><i class="fas fa-envelope"></i> Email *</label>
+                <input type="email" id="cadEmail" placeholder="exemplo@email.com" style="width: 100%; padding: 12px;">
+            </div>
+            
+            <!-- Telefone e BI -->
+            <div class="form-row" style="gap: 15px; margin-bottom: 15px;">
+                <div class="form-group" style="flex: 1;">
+                    <label><i class="fas fa-phone"></i> Telefone</label>
+                    <input type="tel" id="cadTelefone" placeholder="+244 923 456 789" style="width: 100%; padding: 12px;">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label><i class="fas fa-id-card"></i> Nº do BI *</label>
+                    <input type="text" id="cadBi" placeholder="000000000" style="width: 100%; padding: 12px;">
+                </div>
+            </div>
+            
+            <!-- Senha -->
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label><i class="fas fa-lock"></i> Palavra-passe *</label>
+                <input type="password" id="cadSenha" placeholder="Mínimo 6 caracteres" style="width: 100%; padding: 12px;">
+                <small style="color: #888; font-size: 0.7rem;">A senha deve ter pelo menos 6 caracteres</small>
+            </div>
+            
+            <!-- Botão -->
+            <button class="btn-primary" style="width: 100%; justify-content: center; margin-top: 10px;" onclick="registrar()">
+                <i class="fas fa-user-plus"></i> Criar Conta Grátis
+            </button>
+            
+            <div class="modal-footer" style="text-align: center; margin-top: 20px; font-size: 0.8rem; color: #888;">
+                Ao se cadastrar, você concorda com os nossos 
+                <a href="#" style="color: var(--verde-claro);">Termos de Uso</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DETALHES -->
+<div class="modal-overlay" id="detalhesModal" onclick="closeDetalhesModalIfBG(event)">
+    <div class="modal modal-detalhes">
+        <button class="modal-close" onclick="closeDetalhesModal()"><i class="fas fa-times"></i></button>
+        <div id="detalhesContent"></div>
+    </div>
+</div>
+
+<!-- SCROLL TOP -->
+<button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+    <i class="fas fa-arrow-up"></i>
+</button>
+
+<script src="script.js"></script>
+</body>
+</html>
