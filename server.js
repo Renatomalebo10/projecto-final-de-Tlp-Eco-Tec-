@@ -409,10 +409,10 @@ app.post('/api/upload', upload.single('foto'), (req, res) => {
 
 // ==================== INICIAR SERVIDOR ====================
 app.listen(PORT, () => {
-    console.log(`\n🚀 EcoTec rodando em http://localhost:${PORT}`);
-    console.log(`📊 Dashboard: http://localhost:${PORT}/dashboard.html`);
-    console.log(`\n🔑 CREDENCIAIS DE ACESSO (SENHA EM TEXTO PLANO):`);
+    console.log(`\nEcoTec rodando em http://localhost:${PORT}`);
+    console.log(`Dashboard: http://localhost:${PORT}/dashboard.html`);
+    console.log(`\nCREDENCIAIS DE ACESSO (SENHA EM TEXTO PLANO):`);
     console.log(`   Admin: admin@ecotec.ao | Senha: Admin123@`);
     console.log(`   Teste: teste@email.com | Senha: teste123`);
-    console.log(`\n⚠️  Certifique-se que o banco de dados está rodando!\n`);
+    console.log(`\n Certifique-se que o banco de dados está rodando!\n`);
 });
