@@ -51,9 +51,6 @@ function closeModal() {
     document.getElementById('modalOverlay').classList.remove('open');
 }
 
-// ============================================
-// SESSÕES E FLUXOS
-// ============================================
 function closeModalIfBG(e) {
     if (e.target === document.getElementById('modalOverlay')) closeModal();
 }
@@ -394,7 +391,7 @@ async function enviarDenuncia(e) {
     }
     
     const formulario = document.getElementById('denunciaForm');
-    const idEdicao = formulario.dataset.modoEdicao; // Verifica se está editando
+    const idEdicao = formulario.dataset.modoEdicao; 
     
     const titulo = document.getElementById('titulo').value.trim();
     const descricao = document.getElementById('descricao').value.trim();
@@ -433,7 +430,7 @@ async function enviarDenuncia(e) {
         if (data.success) {
             showToast(idEdicao ? 'Denúncia editada com sucesso!' : 'Denúncia enviada com sucesso!');
             
-            // Limpa o formulário e reseta o estado
+            // Reseta o estado do formulário
             document.getElementById('titulo').value = '';
             document.getElementById('descricao').value = '';
             document.getElementById('provincia').value = '';
@@ -461,6 +458,8 @@ async function enviarDenuncia(e) {
 async function carregarOcorrencias() {
     const grid = document.getElementById('ocorrenciasGrid');
     const loading = document.getElementById('loadingOcorrencias');
+    
+    if (!grid || !loading) return;
     
     loading.style.display = 'block';
     grid.innerHTML = '';
@@ -504,8 +503,8 @@ function criarCardOcorrencia(occ) {
         'resolvido': 'Resolvido'
     }[occ.status] || occ.status;
     
-    // Condição lógica estruturada para validar a posse da publicação
-    const ehDonoDaOcorrencia = currentUser && (occ.id_usuario === currentUser.id_usuario || occ.id_autor === currentUser.id_usuario);
+    // Mapeamento correto com base na coluna id_usuario da base de dados
+    const ehDonoDaOcorrencia = currentUser && (occ.id_usuario === currentUser.id_usuario);
     
     return `
         <div class="ocorrencia-card">
@@ -556,6 +555,7 @@ async function prepararEdicao(id) {
         document.getElementById('descricao').value = occ.descricao;
         document.getElementById('categoria').value = occ.id_categoria;
         
+        // Atribui o id ao formulário para que o submit mude o comportamento para PUT
         document.getElementById('denunciaForm').dataset.modoEdicao = id;
         showToast('Modo de edição ativo! Modifique os dados acima.');
     } catch (error) {
@@ -653,8 +653,10 @@ function escapeHtml(text) {
 // ============================================
 window.addEventListener('scroll', () => {
     const scrollTop = document.getElementById('scrollTop');
-    if (window.scrollY > 400) scrollTop.classList.add('visible');
-    else scrollTop.classList.remove('visible');
+    if (scrollTop) {
+        if (window.scrollY > 400) scrollTop.classList.add('visible');
+        else scrollTop.classList.remove('visible');
+    }
     
     const sections = ['home', 'como', 'denuncia', 'ocorrencias', 'historia', 'devs'];
     let current = '';
