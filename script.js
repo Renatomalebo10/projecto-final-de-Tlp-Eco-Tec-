@@ -51,6 +51,9 @@ function closeModal() {
     document.getElementById('modalOverlay').classList.remove('open');
 }
 
+// ============================================
+// SESSÕES E FLUXOS
+// ============================================
 function closeModalIfBG(e) {
     if (e.target === document.getElementById('modalOverlay')) closeModal();
 }
@@ -379,7 +382,7 @@ function removerFoto() {
 }
 
 // ============================================
-// ENVIAR DENÚNCIA
+// ENVIAR / ATUALIZAR DENÚNCIA
 // ============================================
 async function enviarDenuncia(e) {
     e.preventDefault();
@@ -389,6 +392,9 @@ async function enviarDenuncia(e) {
         openModal('login');
         return;
     }
+    
+    const formulario = document.getElementById('denunciaForm');
+    const idEdicao = formulario.dataset.modoEdicao; // Verifica se está editando
     
     const titulo = document.getElementById('titulo').value.trim();
     const descricao = document.getElementById('descricao').value.trim();
@@ -413,8 +419,11 @@ async function enviarDenuncia(e) {
     };
     
     try {
-        const response = await fetch('/api/denuncias', {
-            method: 'POST',
+        const url = idEdicao ? `/api/denuncias/${idEdicao}` : '/api/denuncias';
+        const metodo = idEdicao ? 'PUT' : 'POST';
+        
+        const response = await fetch(url, {
+            method: metodo,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(denuncia)
         });
@@ -422,8 +431,9 @@ async function enviarDenuncia(e) {
         const data = await response.json();
         
         if (data.success) {
-            showToast('Denúncia enviada com sucesso!');
+            showToast(idEdicao ? 'Denúncia editada com sucesso!' : 'Denúncia enviada com sucesso!');
             
+            // Limpa o formulário e reseta o estado
             document.getElementById('titulo').value = '';
             document.getElementById('descricao').value = '';
             document.getElementById('provincia').value = '';
@@ -432,16 +442,16 @@ async function enviarDenuncia(e) {
             document.getElementById('bairro').innerHTML = '<option value="">Selecione primeiro o município</option>';
             document.getElementById('bairro').disabled = true;
             document.getElementById('categoria').value = '';
+            formulario.removeAttribute('data-modo-edicao');
             removerFoto();
             
             carregarOcorrencias();
-            
             document.getElementById('ocorrencias').scrollIntoView({ behavior: 'smooth' });
         } else {
             showToast(data.error, 'error');
         }
     } catch (error) {
-        showToast('Erro ao enviar denúncia', 'error');
+        showToast('Erro ao processar requisição', 'error');
     }
 }
 
@@ -494,6 +504,9 @@ function criarCardOcorrencia(occ) {
         'resolvido': 'Resolvido'
     }[occ.status] || occ.status;
     
+    // Condição lógica estruturada para validar a posse da publicação
+    const ehDonoDaOcorrencia = currentUser && (occ.id_usuario === currentUser.id_usuario || occ.id_autor === currentUser.id_usuario);
+    
     return `
         <div class="ocorrencia-card">
             <div class="ocorrencia-img">
@@ -510,12 +523,64 @@ function criarCardOcorrencia(occ) {
                     <span class="ocorrencia-status ${statusClass}">${statusText}</span>
                 </div>
                 <p class="ocorrencia-descricao">${escapeHtml(occ.descricao.substring(0, 100))}${occ.descricao.length > 100 ? '...' : ''}</p>
-                <button class="btn-detalhes" data-id="${occ.id_ocorrencia}">
-                    <i class="fas fa-eye"></i> Ver Detalhes
-                </button>
+                
+                <div class="ocorrencia-acoes" style="display: flex; gap: 8px; margin-top: 15px;">
+                    <button class="btn-detalhes" data-id="${occ.id_ocorrencia}" style="flex: 1;">
+                        <i class="fas fa-eye"></i> Ver Detalhes
+                    </button>
+                    ${ehDonoDaOcorrencia ? `
+                        <button class="btn-acao-user editar" onclick="prepararEdicao(${occ.id_ocorrencia})" title="Editar" style="background: #ffc107; color: #212529; border: none; padding: 0 14px; border-radius: 4px; cursor: pointer;">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-acao-user eliminar" onclick="eliminarOcorrencia(${occ.id_ocorrencia})" title="Eliminar" style="background: #dc3545; color: white; border: none; padding: 0 14px; border-radius: 4px; cursor: pointer;">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    ` : ''}
+                </div>
             </div>
         </div>
     `;
+}
+
+// ============================================
+// REQUISIÇÕES DE EDIÇÃO E REMOÇÃO DO USUÁRIO
+// ============================================
+async function prepararEdicao(id) {
+    try {
+        const response = await fetch(`/api/denuncias/${id}`);
+        const occ = await response.json();
+        
+        document.getElementById('denuncia').scrollIntoView({ behavior: 'smooth' });
+        
+        document.getElementById('titulo').value = occ.titulo;
+        document.getElementById('descricao').value = occ.descricao;
+        document.getElementById('categoria').value = occ.id_categoria;
+        
+        document.getElementById('denunciaForm').dataset.modoEdicao = id;
+        showToast('Modo de edição ativo! Modifique os dados acima.');
+    } catch (error) {
+        showToast('Erro ao capturar dados da denúncia', 'error');
+    }
+}
+
+async function eliminarOcorrencia(id) {
+    if (!confirm('Deseja realmente eliminar permanentemente esta ocorrência?')) return;
+    
+    try {
+        const response = await fetch(`/api/denuncias/${id}`, {
+            method: 'DELETE'
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+            showToast('Ocorrência removida com sucesso!');
+            carregarOcorrencias();
+        } else {
+            showToast(data.error, 'error');
+        }
+    } catch (error) {
+        showToast('Erro ao deletar ocorrência', 'error');
+    }
 }
 
 // ============================================
