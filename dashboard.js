@@ -100,8 +100,10 @@ async function carregarUsuarios() {
         }
         
         tbody.innerHTML = usuarios.map(u => {
-            // Evita auto-bloqueio verificando o utilizador logado contra a linha atual da tabela
+            // Regra de segurança: Verifica se é a própria conta do Admin
             const ehOProprioAdmin = currentUser && u.id_usuario === currentUser.id_usuario;
+            // Regra de negócio: Só permite bloquear se o tipo for estritamente 'cidadao'
+            const podeBloquear = u.tipo === 'cidadao' && !ehOProprioAdmin;
             
             return `
                 <tr>
@@ -115,13 +117,16 @@ async function carregarUsuarios() {
                     </td>
                     <td>${new Date(u.data_registro).toLocaleDateString('pt-AO')}</td>
                     <td>
-                        ${ehOProprioAdmin ? `
-                            <button class="btn-action reject" style="opacity: 0.5; cursor: not-allowed; background-color: #6c757d;" title="Você não pode bloquear a sua própria conta" disabled>
-                                <i class="fas fa-user-shield"></i>
+                        ${podeBloquear ? `
+                            <button class="btn-action ${u.status === 'ativo' ? 'reject' : 'approve'}" 
+                                    onclick="toggleUsuarioStatus(${u.id_usuario}, '${u.status === 'ativo' ? 'bloqueado' : 'ativo'}')"
+                                    title="${u.status === 'ativo' ? 'Bloquear Usuário' : 'Ativar Usuário'}">
+                                <i class="fas ${u.status === 'ativo' ? 'fa-ban' : 'fa-check-circle'}"></i>
                             </button>
                         ` : `
-                            <button class="btn-action ${u.status === 'ativo' ? 'reject' : 'approve'}" onclick="toggleUsuarioStatus(${u.id_usuario}, '${u.status === 'ativo' ? 'bloqueado' : 'ativo'}')">
-                                <i class="fas ${u.status === 'ativo' ? 'fa-ban' : 'fa-check-circle'}"></i>
+                            <button class="btn-action reject" style="opacity: 0.4; cursor: not-allowed; background-color: #6c757d;" 
+                                    title="${ehOProprioAdmin ? 'Você não pode bloquear a sua própria conta' : 'Apenas usuários cidadãos podem ser bloqueados'}" disabled>
+                                <i class="fas fa-user-shield"></i>
                             </button>
                         `}
                     </td>
@@ -173,7 +178,7 @@ function switchTab(tab) {
 
 function showToast(msg, type = 'success') {
     const toast = document.createElement('div');
-    toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${msg}`;
+    toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}\"></i> ${msg}`;
     toast.style.cssText = `
         position: fixed;
         bottom: 30px;
