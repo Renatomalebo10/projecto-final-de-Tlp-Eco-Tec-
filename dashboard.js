@@ -9,7 +9,7 @@ async function verificarSessao() {
             return;
         }
         currentUser = data.user;
-    } catch (error) {
+    } catch (err) {
         window.location.href = 'index.html';
     }
 }
@@ -28,9 +28,7 @@ async function carregarStats() {
         document.getElementById('emAnalise').textContent = stats.emAnalise;
         document.getElementById('resolvidos').textContent = stats.resolvidos;
         document.getElementById('totalUsuarios').textContent = stats.totalUsuarios;
-    } catch (error) {
-        console.error('Erro ao carregar stats:', error);
-    }
+    } catch (err) { console.error(err); }
 }
 
 async function carregarDenuncias() {
@@ -47,7 +45,7 @@ async function carregarDenuncias() {
         tbody.innerHTML = denuncias.map(d => `
             <tr>
                 <td>${d.id_ocorrencia}</td>
-                <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(d.titulo)}">${escapeHtml(d.titulo)}</td>
+                <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(d.titulo)}</td>
                 <td>${escapeHtml(d.autor_nome)}</td>
                 <td>${escapeHtml(d.nome_categoria)}</td>
                 <td>
@@ -59,15 +57,13 @@ async function carregarDenuncias() {
                 </td>
                 <td>${new Date(d.data_ocorrencia).toLocaleDateString('pt-AO')}</td>
                 <td>
-                    <button class="btn-action view" onclick="window.open('index.html#ocorrencias', '_blank')" title="Ver">
+                    <button class="btn-action view" onclick="window.open('index.html#ocorrencias', '_blank')" title="Ver Card">
                         <i class="fas fa-eye"></i>
                     </button>
                 </td>
             </tr>
         `).join('');
-    } catch (error) {
-        console.error('Erro ao carregar denúncias:', error);
-    }
+    } catch (err) { console.error(err); }
 }
 
 async function atualizarStatus(id, status) {
@@ -79,13 +75,10 @@ async function atualizarStatus(id, status) {
         });
         const data = await response.json();
         if (data.success) {
-            showToast('Status atualizado com sucesso!');
+            showToast('Estado da denúncia alterado!');
             carregarStats();
-            carregarDenuncias();
         }
-    } catch (error) {
-        showToast('Erro ao atualizar status', 'error');
-    }
+    } catch (err) { showToast('Erro ao atualizar estado', 'error'); }
 }
 
 async function carregarUsuarios() {
@@ -100,10 +93,9 @@ async function carregarUsuarios() {
         }
         
         tbody.innerHTML = usuarios.map(u => {
-            // Regra de segurança: Verifica se é a própria conta do Admin
             const ehOProprioAdmin = currentUser && u.id_usuario === currentUser.id_usuario;
-            // Regra de negócio: Só permite bloquear se o tipo for estritamente 'cidadao'
-            const podeBloquear = u.tipo === 'cidadao' && !ehOProprioAdmin;
+            // REGRA DE SEGURANÇA EXIGIDA: Apenas utilizadores do tipo 'cidadao' podem ser bloqueados
+            const ehBloqueavel = u.tipo === 'cidadao' && !ehOProprioAdmin;
             
             return `
                 <tr>
@@ -117,7 +109,7 @@ async function carregarUsuarios() {
                     </td>
                     <td>${new Date(u.data_registro).toLocaleDateString('pt-AO')}</td>
                     <td>
-                        ${podeBloquear ? `
+                        ${ehBloqueavel ? `
                             <button class="btn-action ${u.status === 'ativo' ? 'reject' : 'approve'}" 
                                     onclick="toggleUsuarioStatus(${u.id_usuario}, '${u.status === 'ativo' ? 'bloqueado' : 'ativo'}')"
                                     title="${u.status === 'ativo' ? 'Bloquear Usuário' : 'Ativar Usuário'}">
@@ -125,7 +117,7 @@ async function carregarUsuarios() {
                             </button>
                         ` : `
                             <button class="btn-action reject" style="opacity: 0.4; cursor: not-allowed; background-color: #6c757d;" 
-                                    title="${ehOProprioAdmin ? 'Você não pode bloquear a sua própria conta' : 'Apenas usuários cidadãos podem ser bloqueados'}" disabled>
+                                    title="Apenas contas de cidadãos comuns podem ser bloqueadas/alteradas" disabled>
                                 <i class="fas fa-user-shield"></i>
                             </button>
                         `}
@@ -133,9 +125,7 @@ async function carregarUsuarios() {
                 </tr>
             `;
         }).join('');
-    } catch (error) {
-        console.error('Erro ao carregar usuários:', error);
-    }
+    } catch (err) { console.error(err); }
 }
 
 async function toggleUsuarioStatus(id, novoStatus) {
@@ -147,13 +137,11 @@ async function toggleUsuarioStatus(id, novoStatus) {
         });
         const data = await response.json();
         if (data.success) {
-            showToast(`Usuário ${novoStatus === 'ativo' ? 'ativado' : 'bloqueado'} com sucesso!`);
+            showToast(`Estado do utilizador alterado para: ${novoStatus}`);
             carregarUsuarios();
             carregarStats();
         }
-    } catch (error) {
-        showToast('Erro ao alterar status', 'error');
-    }
+    } catch (err) { showToast('Erro ao mudar estado do utilizador', 'error'); }
 }
 
 function switchTab(tab) {
@@ -178,22 +166,12 @@ function switchTab(tab) {
 
 function showToast(msg, type = 'success') {
     const toast = document.createElement('div');
-    toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}\"></i> ${msg}`;
+    toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${msg}`;
     toast.style.cssText = `
-        position: fixed;
-        bottom: 30px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: ${type === 'success' ? '#1a5c2a' : '#dc3545'};
-        color: white;
-        padding: 12px 24px;
-        border-radius: 50px;
-        font-weight: 600;
-        z-index: 9999;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+        background: ${type === 'success' ? '#1a5c2a' : '#dc3545'}; color: white;
+        padding: 12px 24px; border-radius: 50px; font-weight: 600; z-index: 9999;
+        display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     `;
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 3000);

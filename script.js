@@ -1,11 +1,8 @@
-// ============================================
-// VARIÁVEIS GLOBAIS
-// ============================================
 let currentUser = null;
 let fotoSelecionada = null;
 
 // ============================================
-// TOAST
+// SISTEMA DE NOTIFICAÇÕES (TOAST)
 // ============================================
 function showToast(msg, type = 'success') {
     const toast = document.getElementById('toast');
@@ -29,31 +26,13 @@ function showToast(msg, type = 'success') {
 }
 
 // ============================================
-// MENU MOBILE
+// MODAL & MENUS
 // ============================================
-function toggleMenu() {
-    document.getElementById('mobileMenu').classList.toggle('open');
-}
-
-function closeMenu() {
-    document.getElementById('mobileMenu').classList.remove('open');
-}
-
-// ============================================
-// MODAL
-// ============================================
-function openModal(tab) {
-    document.getElementById('modalOverlay').classList.add('open');
-    switchTab(tab);
-}
-
-function closeModal() {
-    document.getElementById('modalOverlay').classList.remove('open');
-}
-
-function closeModalIfBG(e) {
-    if (e.target === document.getElementById('modalOverlay')) closeModal();
-}
+function toggleMenu() { document.getElementById('mobileMenu').classList.toggle('open'); }
+function closeMenu() { document.getElementById('mobileMenu').classList.remove('open'); }
+function openModal(tab) { document.getElementById('modalOverlay').classList.add('open'); switchTab(tab); }
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function closeModalIfBG(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
 
 function switchTab(tab) {
     const formLogin = document.getElementById('formLogin');
@@ -74,16 +53,13 @@ function switchTab(tab) {
 }
 
 // ============================================
-// AUTENTICAÇÃO
+// AUTENTICAÇÃO DA SESSÃO
 // ============================================
 async function login() {
     const email = document.getElementById('loginEmail').value.trim();
     const senha = document.getElementById('loginSenha').value;
     
-    if (!email || !senha) {
-        showToast('Preencha email e senha', 'error');
-        return;
-    }
+    if (!email || !senha) return showToast('Preencha todos os campos', 'error');
     
     try {
         const response = await fetch('/api/auth/login', {
@@ -91,24 +67,18 @@ async function login() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, senha })
         });
-        
         const data = await response.json();
         
         if (data.success) {
             currentUser = data.user;
             atualizarInterface();
             closeModal();
-            showToast(`Bem-vindo, ${currentUser.nome.split(' ')[0]}!`);
+            showToast(`Bem-vindo de volta!`);
             carregarOcorrencias();
-            
-            document.getElementById('loginEmail').value = '';
-            document.getElementById('loginSenha').value = '';
         } else {
             showToast(data.error, 'error');
         }
-    } catch (error) {
-        showToast('Erro ao fazer login', 'error');
-    }
+    } catch (err) { showToast('Erro no login', 'error'); }
 }
 
 async function registrar() {
@@ -119,63 +89,31 @@ async function registrar() {
     const bi = document.getElementById('cadBi').value.trim();
     const senha = document.getElementById('cadSenha').value;
     
-    if (!primeiro_nome || !ultimo_nome || !email || !bi || !senha) {
-        showToast('Preencha todos os campos obrigatórios (*)', 'error');
-        return;
-    }
-    
-    if (senha.length < 6) {
-        showToast('A senha deve ter pelo menos 6 caracteres', 'error');
-        return;
-    }
-    
-    if (!email.includes('@')) {
-        showToast('Digite um email válido', 'error');
-        return;
-    }
+    if (!primeiro_nome || !email || !bi || !senha) return showToast('Preencha os campos obrigatórios', 'error');
     
     try {
         const response = await fetch('/api/auth/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                primeiro_nome,
-                ultimo_nome,
-                email,
-                senha,
-                telefone: telefone || null,
-                bi
-            })
+            body: JSON.stringify({ primeiro_nome, ultimo_nome, email, senha, telefone: telefone || null, bi })
         });
-        
         const data = await response.json();
         
         if (data.success) {
             currentUser = data.user;
             atualizarInterface();
             closeModal();
-            showToast('Conta criada com sucesso! Bem-vindo(a)!');
+            showToast('Conta registada com sucesso!');
             carregarOcorrencias();
-            
-            document.getElementById('cadNome').value = '';
-            document.getElementById('cadSobrenome').value = '';
-            document.getElementById('cadEmail').value = '';
-            document.getElementById('cadTelefone').value = '';
-            document.getElementById('cadBi').value = '';
-            document.getElementById('cadSenha').value = '';
-        } else {
-            showToast(data.error, 'error');
-        }
-    } catch (error) {
-        showToast('Erro ao registrar', 'error');
-    }
+        } else { showToast(data.error, 'error'); }
+    } catch (err) { showToast('Erro ao criar conta', 'error'); }
 }
 
 async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' });
     currentUser = null;
     atualizarInterface();
-    showToast('Você saiu da sua conta');
+    showToast('Sessão encerrada.');
     carregarOcorrencias();
 }
 
@@ -183,14 +121,11 @@ async function verificarSessao() {
     try {
         const response = await fetch('/api/auth/session');
         const data = await response.json();
-        
         if (data.authenticated) {
             currentUser = data.user;
             atualizarInterface();
         }
-    } catch (error) {
-        console.error('Erro ao verificar sessão:', error);
-    }
+    } catch (err) { console.error(err); }
 }
 
 function atualizarInterface() {
@@ -198,57 +133,32 @@ function atualizarInterface() {
     const userInfo = document.getElementById('userInfo');
     const userName = document.getElementById('userName');
     const btnDashboard = document.getElementById('btnDashboard');
-    const mobileAuthBtns = document.getElementById('mobileAuthBtns');
     
     if (currentUser) {
-        navBtns.style.display = 'none';
-        userInfo.style.display = 'flex';
-        userName.textContent = `Olá, ${currentUser.nome.split(' ')[0]}`;
-        
-        if (currentUser.tipo === 'admin') {
-            btnDashboard.style.display = 'block';
-        } else {
-            btnDashboard.style.display = 'none';
-        }
-        
-        if (mobileAuthBtns) {
-            mobileAuthBtns.innerHTML = `
-                <div style="color: #fff; padding: 12px;">Olá, ${currentUser.nome}</div>
-                <button class="btn-logout" onclick="logout();closeMenu();">Sair</button>
-                ${currentUser.tipo === 'admin' ? '<button class="btn-dashboard" onclick="window.location.href=\'dashboard.html\'">Dashboard</button>' : ''}
-            `;
-        }
+        if(navBtns) navBtns.style.display = 'none';
+        if(userInfo) userInfo.style.display = 'flex';
+        if(userName) userName.textContent = `Olá, ${currentUser.nome.split(' ')[0]}`;
+        if(btnDashboard) btnDashboard.style.display = currentUser.tipo === 'admin' ? 'block' : 'none';
     } else {
-        navBtns.style.display = 'flex';
-        userInfo.style.display = 'none';
-        
-        if (mobileAuthBtns) {
-            mobileAuthBtns.innerHTML = `
-                <button class="btn-login" onclick="openModal('login');closeMenu()">Entrar</button>
-                <button class="btn-cadastro" onclick="openModal('cadastro');closeMenu()">Cadastrar</button>
-            `;
-        }
+        if(navBtns) navBtns.style.display = 'flex';
+        if(userInfo) userInfo.style.display = 'none';
+        if(btnDashboard) btnDashboard.style.display = 'none';
     }
 }
 
 // ============================================
-// LOCALIZAÇÕES
+// COMPONENTES DE LOCALIZAÇÃO E CATEGORIAS
 // ============================================
 async function carregarProvincias() {
     try {
         const response = await fetch('/api/locations/provincias');
         const provincias = await response.json();
         const select = document.getElementById('provincia');
-        
+        if (!select) return;
         select.innerHTML = '<option value="">Selecione a província</option>';
-        provincias.forEach(p => {
-            select.innerHTML += `<option value="${p.id_provincia}">${p.nome_provincia}</option>`;
-        });
-        
+        provincias.forEach(p => select.innerHTML += `<option value="${p.id_provincia}">${p.nome_provincia}</option>`);
         select.addEventListener('change', carregarMunicipios);
-    } catch (error) {
-        console.error('Erro ao carregar províncias:', error);
-    }
+    } catch (err) { console.error(err); }
 }
 
 async function carregarMunicipios() {
@@ -263,21 +173,14 @@ async function carregarMunicipios() {
         selectBairro.disabled = true;
         return;
     }
-    
     try {
         const response = await fetch(`/api/locations/municipios/${idProvincia}`);
         const municipios = await response.json();
-        
         selectMunicipio.disabled = false;
         selectMunicipio.innerHTML = '<option value="">Selecione o município</option>';
-        municipios.forEach(m => {
-            selectMunicipio.innerHTML += `<option value="${m.id_municipio}">${m.nome_municipio}</option>`;
-        });
-        
+        municipios.forEach(m => selectMunicipio.innerHTML += `<option value="${m.id_municipio}">${m.nome_municipio}</option>`);
         selectMunicipio.addEventListener('change', carregarBairros);
-    } catch (error) {
-        console.error('Erro ao carregar municípios:', error);
-    }
+    } catch (err) { console.error(err); }
 }
 
 async function carregarBairros() {
@@ -289,19 +192,13 @@ async function carregarBairros() {
         selectBairro.disabled = true;
         return;
     }
-    
     try {
         const response = await fetch(`/api/locations/bairros/${idMunicipio}`);
         const bairros = await response.json();
-        
         selectBairro.disabled = false;
         selectBairro.innerHTML = '<option value="">Selecione o bairro</option>';
-        bairros.forEach(b => {
-            selectBairro.innerHTML += `<option value="${b.id_bairro}">${b.nome_bairro}</option>`;
-        });
-    } catch (error) {
-        console.error('Erro ao carregar bairros:', error);
-    }
+        bairros.forEach(b => selectBairro.innerHTML += `<option value="${b.id_bairro}">${b.nome_bairro}</option>`);
+    } catch (err) { console.error(err); }
 }
 
 async function carregarCategorias() {
@@ -309,41 +206,24 @@ async function carregarCategorias() {
         const response = await fetch('/api/locations/categorias');
         const categorias = await response.json();
         const select = document.getElementById('categoria');
-        
+        if(!select) return;
         select.innerHTML = '<option value="">Selecione a categoria</option>';
-        categorias.forEach(c => {
-            select.innerHTML += `<option value="${c.id_categoria}">${c.nome_categoria}</option>`;
-        });
-    } catch (error) {
-        console.error('Erro ao carregar categorias:', error);
-    }
+        categorias.forEach(c => select.innerHTML += `<option value="${c.id_categoria}">${c.nome_categoria}</option>`);
+    } catch (err) { console.error(err); }
 }
 
-// ============================================
-// UPLOAD FOTO
-// ============================================
 function setupFotoUpload() {
     const fotoInput = document.getElementById('fotoInput');
     const previewFoto = document.getElementById('previewFoto');
     const previewImg = document.getElementById('previewImg');
+    if (!fotoInput) return;
     
     fotoInput.addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
         
-        const tiposPermitidos = ['image/jpeg', 'image/png', 'image/jpg'];
-        if (!tiposPermitidos.includes(file.type)) {
-            showToast('Formato não suportado. Use JPG ou PNG', 'error');
-            return;
-        }
-        
-        if (file.size > 10 * 1024 * 1024) {
-            showToast('A imagem deve ter no máximo 10MB', 'error');
-            return;
-        }
-        
         const reader = new FileReader();
-        reader.onload = function(e) {
+        reader.onload = (e) => {
             previewImg.src = e.target.result;
             previewFoto.style.display = 'block';
         };
@@ -353,66 +233,44 @@ function setupFotoUpload() {
         formData.append('foto', file);
         
         try {
-            const response = await fetch('/api/upload', {
-                method: 'POST',
-                body: formData
-            });
-            
+            const response = await fetch('/api/upload', { method: 'POST', body: formData });
             const data = await response.json();
             if (data.success) {
                 fotoSelecionada = data.foto_url;
-                showToast('Foto enviada com sucesso!');
-            } else {
-                showToast('Erro ao enviar foto', 'error');
+                showToast('Imagem carregada com sucesso!');
             }
-        } catch (error) {
-            showToast('Erro ao enviar foto', 'error');
-        }
+        } catch (err) { showToast('Erro no upload da imagem', 'error'); }
     });
 }
 
 function removerFoto() {
     fotoSelecionada = null;
-    document.getElementById('fotoInput').value = '';
-    document.getElementById('previewFoto').style.display = 'none';
-    document.getElementById('previewImg').src = '';
+    if(document.getElementById('fotoInput')) document.getElementById('fotoInput').value = '';
+    if(document.getElementById('previewFoto')) document.getElementById('previewFoto').style.display = 'none';
 }
 
 // ============================================
-// ENVIAR / ATUALIZAR DENÚNCIA
+// CONTROLADOR DE SUBMISSÃO DA DENÚNCIA
 // ============================================
 async function enviarDenuncia(e) {
     e.preventDefault();
-    
     if (!currentUser) {
-        showToast('Faça login para enviar uma denúncia', 'error');
+        showToast('Inicie sessão para fazer uma denúncia', 'error');
         openModal('login');
         return;
     }
     
     const formulario = document.getElementById('denunciaForm');
-    const idEdicao = formulario.dataset.modoEdicao; 
-    
-    const titulo = document.getElementById('titulo').value.trim();
-    const descricao = document.getElementById('descricao').value.trim();
-    const idCategoria = document.getElementById('categoria').value;
-    const idProvincia = document.getElementById('provincia').value;
-    const idMunicipio = document.getElementById('municipio').value;
-    const idBairro = document.getElementById('bairro').value;
-    
-    if (!titulo || !descricao || !idCategoria || !idProvincia || !idMunicipio || !idBairro) {
-        showToast('Preencha todos os campos obrigatórios', 'error');
-        return;
-    }
+    const idEdicao = formulario.dataset.modoEdicao;
     
     const denuncia = {
-        titulo,
-        descricao,
+        titulo: document.getElementById('titulo').value.trim(),
+        descricao: document.getElementById('descricao').value.trim(),
         foto_url: fotoSelecionada,
-        id_categoria: parseInt(idCategoria),
-        id_provincia: parseInt(idProvincia),
-        id_municipio: parseInt(idMunicipio),
-        id_bairro: parseInt(idBairro)
+        id_categoria: parseInt(document.getElementById('categoria').value),
+        id_provincia: parseInt(document.getElementById('provincia').value),
+        id_municipio: parseInt(document.getElementById('municipio').value),
+        id_bairro: parseInt(document.getElementById('bairro').value)
     };
     
     try {
@@ -424,92 +282,60 @@ async function enviarDenuncia(e) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(denuncia)
         });
-        
         const data = await response.json();
         
         if (data.success) {
-            showToast(idEdicao ? 'Denúncia editada com sucesso!' : 'Denúncia enviada com sucesso!');
-            
-            // Reseta o estado do formulário
-            document.getElementById('titulo').value = '';
-            document.getElementById('descricao').value = '';
-            document.getElementById('provincia').value = '';
-            document.getElementById('municipio').innerHTML = '<option value="">Selecione primeiro a província</option>';
-            document.getElementById('municipio').disabled = true;
-            document.getElementById('bairro').innerHTML = '<option value="">Selecione primeiro o município</option>';
-            document.getElementById('bairro').disabled = true;
-            document.getElementById('categoria').value = '';
+            showToast(idEdicao ? 'Alterações guardadas com sucesso!' : 'Denúncia enviada com sucesso!');
+            formulario.reset();
             formulario.removeAttribute('data-modo-edicao');
+            const subBtn = formulario.querySelector('button[type="submit"]');
+            if(subBtn) subBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar Denúncia';
             removerFoto();
-            
             carregarOcorrencias();
-            document.getElementById('ocorrencias').scrollIntoView({ behavior: 'smooth' });
         } else {
             showToast(data.error, 'error');
         }
-    } catch (error) {
-        showToast('Erro ao processar requisição', 'error');
-    }
+    } catch (err) { showToast('Erro na conexão com o servidor', 'error'); }
 }
 
 // ============================================
-// CARREGAR OCORRÊNCIAS
+// CARREGAR E EXIBIR CARDS NA PÁGINA
 // ============================================
 async function carregarOcorrencias() {
     const grid = document.getElementById('ocorrenciasGrid');
     const loading = document.getElementById('loadingOcorrencias');
+    if (!grid) return;
     
-    if (!grid || !loading) return;
-    
-    loading.style.display = 'block';
+    if(loading) loading.style.display = 'block';
     grid.innerHTML = '';
     
     try {
         const response = await fetch('/api/denuncias');
         const ocorrencias = await response.json();
-        
-        loading.style.display = 'none';
+        if(loading) loading.style.display = 'none';
         
         if (ocorrencias.length === 0) {
-            grid.innerHTML = `
-                <div style="text-align: center; padding: 60px; background: var(--cinza-claro); border-radius: var(--radius);">
-                    <i class="fas fa-leaf" style="font-size: 3rem; color: var(--verde-claro); margin-bottom: 16px;"></i>
-                    <h3 style="margin-bottom: 10px;">Nenhuma denúncia ainda</h3>
-                    <p>Seja o primeiro a fazer uma denúncia ambiental!</p>
-                    <a href="#denuncia" class="btn-primary" style="margin-top: 16px; display: inline-flex;">Fazer Denúncia</a>
-                </div>
-            `;
+            grid.innerHTML = '<p style="text-align:center; padding:20px; grid-column: 1/-1;">Nenhuma denúncia registada.</p>';
             return;
         }
         
         grid.innerHTML = ocorrencias.map(occ => criarCardOcorrencia(occ)).join('');
-        
-        document.querySelectorAll('.btn-detalhes').forEach(btn => {
-            btn.addEventListener('click', () => abrirDetalhes(btn.dataset.id));
-        });
-        
-    } catch (error) {
-        loading.style.display = 'none';
-        grid.innerHTML = '<div style="text-align: center; color: red;">Erro ao carregar ocorrências</div>';
+    } catch (err) {
+        if(loading) loading.style.display = 'none';
+        grid.innerHTML = '<p style="color:red; text-align:center; grid-column: 1/-1;">Erro ao carregar dados do servidor.</p>';
     }
 }
 
 function criarCardOcorrencia(occ) {
     const fotoUrl = occ.foto_url || 'https://via.placeholder.com/400x220?text=Sem+Imagem';
-    const statusClass = `status-${occ.status}`;
-    const statusText = {
-        'pendente': 'Pendente',
-        'em_analise': 'Em Análise',
-        'resolvido': 'Resolvido'
-    }[occ.status] || occ.status;
     
-    // Mapeamento correto com base na coluna id_usuario da base de dados
-    const ehDonoDaOcorrencia = currentUser && (occ.id_usuario === currentUser.id_usuario);
+    // Agora o occ.id_usuario já não vem undefined do backend! A validação vai funcionar:
+    const ehDono = currentUser && (Number(occ.id_usuario) === Number(currentUser.id_usuario));
     
     return `
         <div class="ocorrencia-card">
             <div class="ocorrencia-img">
-                <img src="${fotoUrl}" alt="${escapeHtml(occ.titulo)}" onerror="this.src='https://via.placeholder.com/400x220?text=Sem+Imagem'">
+                <img src="${fotoUrl}" alt="Imagem">
             </div>
             <div class="ocorrencia-info">
                 <h3 class="ocorrencia-titulo">${escapeHtml(occ.titulo)}</h3>
@@ -519,19 +345,19 @@ function criarCardOcorrencia(occ) {
                 </div>
                 <div class="ocorrencia-meta">
                     <span><i class="far fa-calendar"></i> ${new Date(occ.data_ocorrencia).toLocaleDateString('pt-AO')}</span>
-                    <span class="ocorrencia-status ${statusClass}">${statusText}</span>
+                    <span class="ocorrencia-status status-${occ.status}">${occ.status}</span>
                 </div>
-                <p class="ocorrencia-descricao">${escapeHtml(occ.descricao.substring(0, 100))}${occ.descricao.length > 100 ? '...' : ''}</p>
+                <p class="ocorrencia-descricao">${escapeHtml(occ.descricao)}</p>
                 
                 <div class="ocorrencia-acoes" style="display: flex; gap: 8px; margin-top: 15px;">
-                    <button class="btn-detalhes" data-id="${occ.id_ocorrencia}" style="flex: 1;">
+                    <button class="btn-detalhes" onclick="abrirDetalhes(${occ.id_ocorrencia})" style="flex: 1; padding: 10px; cursor:pointer;">
                         <i class="fas fa-eye"></i> Ver Detalhes
                     </button>
-                    ${ehDonoDaOcorrencia ? `
-                        <button class="btn-acao-user editar" onclick="prepararEdicao(${occ.id_ocorrencia})" title="Editar" style="background: #ffc107; color: #212529; border: none; padding: 0 14px; border-radius: 4px; cursor: pointer;">
+                    ${ehDono ? `
+                        <button onclick="prepararEdicao(${occ.id_ocorrencia})" title="Editar" style="background: #ffc107; color: #212529; border: none; padding: 0 14px; border-radius: 4px; cursor: pointer;">
                             <i class="fas fa-edit"></i>
                         </button>
-                        <button class="btn-acao-user eliminar" onclick="eliminarOcorrencia(${occ.id_ocorrencia})" title="Eliminar" style="background: #dc3545; color: white; border: none; padding: 0 14px; border-radius: 4px; cursor: pointer;">
+                        <button onclick="eliminarOcorrencia(${occ.id_ocorrencia})" title="Eliminar" style="background: #dc3545; color: white; border: none; padding: 0 14px; border-radius: 4px; cursor: pointer;">
                             <i class="fas fa-trash-alt"></i>
                         </button>
                     ` : ''}
@@ -542,154 +368,75 @@ function criarCardOcorrencia(occ) {
 }
 
 // ============================================
-// REQUISIÇÕES DE EDIÇÃO E REMOÇÃO DO USUÁRIO
+// OPERAÇÕES DO UTILIZADOR
 // ============================================
 async function prepararEdicao(id) {
     try {
         const response = await fetch(`/api/denuncias/${id}`);
         const occ = await response.json();
         
+        const formulario = document.getElementById('denunciaForm');
         document.getElementById('denuncia').scrollIntoView({ behavior: 'smooth' });
         
         document.getElementById('titulo').value = occ.titulo;
         document.getElementById('descricao').value = occ.descricao;
         document.getElementById('categoria').value = occ.id_categoria;
         
-        // Atribui o id ao formulário para que o submit mude o comportamento para PUT
-        document.getElementById('denunciaForm').dataset.modoEdicao = id;
-        showToast('Modo de edição ativo! Modifique os dados acima.');
-    } catch (error) {
-        showToast('Erro ao capturar dados da denúncia', 'error');
-    }
+        const subBtn = formulario.querySelector('button[type="submit"]');
+        if(subBtn) subBtn.innerHTML = '<i class="fas fa-save"></i> Gravar Alterações';
+        
+        formulario.dataset.modoEdicao = id;
+        showToast('Modo de edição ativo! Modifique os campos acima.');
+    } catch (err) { showToast('Erro ao obter os dados da ocorrência', 'error'); }
 }
 
 async function eliminarOcorrencia(id) {
-    if (!confirm('Deseja realmente eliminar permanentemente esta ocorrência?')) return;
-    
+    if (!confirm('Deseja eliminar esta denúncia permanentemente?')) return;
     try {
-        const response = await fetch(`/api/denuncias/${id}`, {
-            method: 'DELETE'
-        });
+        const response = await fetch(`/api/denuncias/${id}`, { method: 'DELETE' });
         const data = await response.json();
-        
         if (data.success) {
-            showToast('Ocorrência removida com sucesso!');
+            showToast('Ocorrência eliminada.');
             carregarOcorrencias();
         } else {
             showToast(data.error, 'error');
         }
-    } catch (error) {
-        showToast('Erro ao deletar ocorrência', 'error');
-    }
+    } catch (err) { showToast('Erro ao ligar ao servidor', 'error'); }
 }
 
 // ============================================
-// DETALHES
+// VER DETALHES NO MODAL
 // ============================================
 async function abrirDetalhes(id) {
     try {
         const response = await fetch(`/api/denuncias/${id}`);
         const occ = await response.json();
-        
         const modal = document.getElementById('detalhesModal');
         const content = document.getElementById('detalhesContent');
         const fotoUrl = occ.foto_url || 'https://via.placeholder.com/600x400?text=Sem+Imagem';
-        const statusClass = `status-${occ.status}`;
-        const statusText = {
-            'pendente': 'Pendente',
-            'em_analise': 'Em Análise',
-            'resolvido': 'Resolvido'
-        }[occ.status] || occ.status;
         
         content.innerHTML = `
-            <img src="${fotoUrl}" alt="${occ.titulo}" onerror="this.src='https://via.placeholder.com/600x400?text=Sem+Imagem'">
-            <h2 style="color: var(--verde-escuro); margin: 15px 0 10px;">${escapeHtml(occ.titulo)}</h2>
-            <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 15px;">
-                <span class="ocorrencia-status ${statusClass}">${statusText}</span>
-                <span><i class="fas fa-user"></i> ${escapeHtml(occ.autor_nome)}</span>
-                <span><i class="far fa-calendar"></i> ${new Date(occ.data_ocorrencia).toLocaleDateString('pt-AO')}</span>
-            </div>
-            <div style="margin-bottom: 15px;">
-                <strong><i class="fas fa-map-marker-alt"></i> Localização:</strong><br>
-                ${escapeHtml(occ.nome_bairro)} - ${escapeHtml(occ.nome_municipio)} - ${escapeHtml(occ.nome_provincia)}
-            </div>
-            <div style="margin-bottom: 15px;">
-                <strong><i class="fas fa-tag"></i> Categoria:</strong><br>
-                ${escapeHtml(occ.nome_categoria)}
-            </div>
-            <div>
-                <strong><i class="fas fa-align-left"></i> Descrição Completa:</strong><br>
-                <p style="margin-top: 10px; line-height: 1.6;">${escapeHtml(occ.descricao)}</p>
-            </div>
+            <img src="${fotoUrl}" style="width:100%; max-height:300px; object-fit:cover; border-radius:8px; margin-bottom:15px;">
+            <h2>${escapeHtml(occ.titulo)}</h2>
+            <p style="margin: 10px 0; line-height:1.6;">${escapeHtml(occ.descricao)}</p>
+            <hr style="border:0; border-top:1px solid #eee; margin:10px 0;">
+            <p><strong><i class="fas fa-map-marker-alt"></i> Local:</strong> ${escapeHtml(occ.nome_bairro)} - ${escapeHtml(occ.nome_municipio)}</p>
+            <p><strong><i class="fas fa-user"></i> Autor:</strong> ${escapeHtml(occ.autor_nome)}</p>
+            <p><strong><i class="fas fa-info-circle"></i> Estado:</strong> <span class="ocorrencia-status status-${occ.status}">${occ.status}</span></p>
         `;
-        
         modal.classList.add('open');
-        
-    } catch (error) {
-        showToast('Erro ao carregar detalhes', 'error');
-    }
+    } catch (err) { showToast('Erro ao carregar detalhes', 'error'); }
 }
 
-function closeDetalhesModal() {
-    document.getElementById('detalhesModal').classList.remove('open');
-}
+function closeDetalhesModal() { document.getElementById('detalhesModal').classList.remove('open'); }
+function escapeHtml(text) { if(!text) return ''; const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
 
-function closeDetalhesModalIfBG(e) {
-    if (e.target === document.getElementById('detalhesModal')) closeDetalhesModal();
-}
-
-// ============================================
-// UTILITÁRIOS
-// ============================================
-function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-// ============================================
-// SCROLL
-// ============================================
-window.addEventListener('scroll', () => {
-    const scrollTop = document.getElementById('scrollTop');
-    if (scrollTop) {
-        if (window.scrollY > 400) scrollTop.classList.add('visible');
-        else scrollTop.classList.remove('visible');
-    }
-    
-    const sections = ['home', 'como', 'denuncia', 'ocorrencias', 'historia', 'devs'];
-    let current = '';
-    sections.forEach(id => {
-        const el = document.getElementById(id);
-        if (el && window.scrollY >= el.offsetTop - 150) current = id;
-    });
-    
-    document.querySelectorAll('nav ul a').forEach(a => {
-        a.classList.remove('active');
-        if (a.getAttribute('href') === '#' + current) a.classList.add('active');
-    });
-});
-
-window.addEventListener('load', () => {
-    setTimeout(() => {
-        const lb = document.querySelector('.loading-bar');
-        if (lb) lb.style.opacity = '0';
-    }, 500);
-});
-
-// ============================================
-// INICIALIZAÇÃO
-// ============================================
+// INICIALIZAÇÃO AUTOMÁTICA
 document.addEventListener('DOMContentLoaded', async () => {
     await verificarSessao();
     await carregarProvincias();
     await carregarCategorias();
     await carregarOcorrencias();
     setupFotoUpload();
-    
-    const denunciaForm = document.getElementById('denunciaForm');
-    if (denunciaForm) {
-        denunciaForm.addEventListener('submit', enviarDenuncia);
-    }
+    if(document.getElementById('denunciaForm')) document.getElementById('denunciaForm').addEventListener('submit', enviarDenuncia);
 });
