@@ -6,20 +6,1081 @@
 <title>EcoTec Angola - Plataforma de Denúncias Ambientais</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800;900&family=Nunito:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="style.css">
+<style>
+    :root {
+        --verde-escuro: #1a5c2a;
+        --verde-medio: #2d8a45;
+        --verde-claro: #4caf50;
+        --verde-menta: #a8d5b5;
+        --verde-palido: #e8f5e9;
+        --dourado: #f9a825;
+        --branco: #ffffff;
+        --cinza-claro: #f8f9fa;
+        --cinza-texto: #343a40;
+        --sombra: 0 10px 40px rgba(0, 0, 0, 0.08);
+        --sombra-hover: 0 20px 50px rgba(0, 0, 0, 0.12);
+        --radius: 20px;
+        --radius-sm: 12px;
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        font-family: 'Nunito', sans-serif;
+        color: var(--cinza-texto);
+        background: var(--branco);
+        overflow-x: hidden;
+    }
+
+    /* Loading Bar */
+    .loading-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--dourado), var(--verde-claro));
+        z-index: 9999;
+        animation: loadBar 1s ease forwards;
+    }
+
+    @keyframes loadBar {
+        0% { width: 0%; }
+        100% { width: 100%; opacity: 0; }
+    }
+
+    /* Toast */
+    .toast {
+        position: fixed;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--verde-escuro);
+        color: white;
+        padding: 14px 28px;
+        border-radius: 50px;
+        font-weight: 600;
+        z-index: 3000;
+        opacity: 0;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        pointer-events: none;
+    }
+
+    .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(-10px);
+    }
+
+    /* Navbar */
+    nav {
+        position: fixed;
+        top: 0;
+        width: 100%;
+        z-index: 1000;
+        background: rgba(26, 92, 42, 0.98);
+        backdrop-filter: blur(12px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 40px;
+        height: 72px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    .logo {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+    }
+
+    .logo-icon {
+        width: 44px;
+        height: 44px;
+        background: linear-gradient(135deg, var(--verde-claro), var(--verde-escuro));
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .logo-icon svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    .logo-text {
+        color: white;
+        font-family: 'Playfair Display', serif;
+        font-size: 1.4rem;
+        font-weight: 800;
+    }
+
+    .logo-text span {
+        color: var(--dourado);
+    }
+
+    nav ul {
+        list-style: none;
+        display: flex;
+        gap: 8px;
+    }
+
+    nav ul a {
+        color: rgba(255, 255, 255, 0.9);
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 600;
+        padding: 8px 18px;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    nav ul a:hover,
+    nav ul a.active {
+        background: var(--verde-claro);
+        color: white;
+    }
+
+    .btn-login, .btn-cadastro, .btn-logout, .btn-dashboard {
+        padding: 8px 22px;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-family: 'Nunito', sans-serif;
+    }
+
+    .btn-login {
+        background: transparent;
+        border: 2px solid rgba(255, 255, 255, 0.5);
+        color: white;
+    }
+
+    .btn-login:hover {
+        border-color: white;
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .btn-cadastro {
+        background: var(--dourado);
+        border: none;
+        color: var(--verde-escuro);
+    }
+
+    .btn-cadastro:hover {
+        background: #ffc107;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(249, 168, 37, 0.3);
+    }
+
+    .btn-logout {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: white;
+    }
+
+    .btn-logout:hover {
+        background: rgba(220, 53, 69, 0.8);
+        transform: translateY(-2px);
+    }
+
+    .btn-dashboard {
+        background: var(--dourado);
+        border: none;
+        color: var(--verde-escuro);
+    }
+
+    .user-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        color: white;
+    }
+
+    .user-info span {
+        font-weight: 600;
+    }
+
+    .hamburger {
+        display: none;
+        flex-direction: column;
+        gap: 5px;
+        cursor: pointer;
+        background: none;
+        border: none;
+    }
+
+    .hamburger span {
+        width: 28px;
+        height: 3px;
+        background: white;
+        border-radius: 3px;
+        transition: all 0.3s;
+    }
+
+    .mobile-menu {
+        display: none;
+        position: fixed;
+        top: 72px;
+        left: 0;
+        right: 0;
+        z-index: 999;
+        background: rgba(26, 92, 42, 0.98);
+        backdrop-filter: blur(12px);
+        padding: 20px;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .mobile-menu.open {
+        display: flex;
+    }
+
+    .mobile-menu a {
+        color: white;
+        text-decoration: none;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-weight: 600;
+    }
+
+    .mobile-menu a:hover {
+        background: var(--verde-claro);
+    }
+
+    .mobile-menu .m-divider {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.1);
+        margin: 10px 0;
+    }
+
+    /* Hero Section */
+    .hero {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #0d3b1a 0%, #1a5c2a 50%, #2d8a45 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 120px 20px 80px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hero-bg {
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(circle at 20% 30%, rgba(76, 175, 80, 0.15) 0%, transparent 50%);
+    }
+
+    .hero-leaves {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .leaf-float {
+        position: absolute;
+        opacity: 0.1;
+        font-size: 80px;
+        animation: floatLeaf 10s ease-in-out infinite;
+    }
+
+    .leaf-float:nth-child(1) { top: 10%; left: 5%; }
+    .leaf-float:nth-child(2) { top: 20%; right: 8%; animation-delay: 2s; }
+    .leaf-float:nth-child(3) { bottom: 20%; left: 10%; animation-delay: 4s; font-size: 60px; }
+    .leaf-float:nth-child(4) { bottom: 10%; right: 5%; animation-delay: 1s; }
+    .leaf-float:nth-child(5) { top: 50%; left: 15%; animation-delay: 3s; font-size: 50px; }
+
+    @keyframes floatLeaf {
+        0%, 100% { transform: translateY(0) rotate(0deg); }
+        50% { transform: translateY(-25px) rotate(10deg); }
+    }
+
+    .hero-content {
+        position: relative;
+        z-index: 2;
+        max-width: 800px;
+    }
+
+    .hero h1 {
+        font-family: 'Playfair Display', serif;
+        font-size: clamp(2.2rem, 6vw, 4rem);
+        color: white;
+        line-height: 1.2;
+        margin-bottom: 20px;
+    }
+
+    .hero h1 em {
+        color: var(--dourado);
+        font-style: normal;
+    }
+
+    .hero p {
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 1.1rem;
+        line-height: 1.7;
+        margin-bottom: 35px;
+    }
+
+    .hero-actions {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-primary {
+        background: var(--dourado);
+        color: var(--verde-escuro);
+        padding: 14px 32px;
+        border-radius: 14px;
+        font-size: 1rem;
+        font-weight: 800;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-primary:hover {
+        background: #ffc107;
+        transform: translateY(-3px);
+        box-shadow: 0 10px 25px rgba(249, 168, 37, 0.4);
+    }
+
+    .btn-outline-white {
+        background: transparent;
+        color: white;
+        padding: 14px 32px;
+        border-radius: 14px;
+        font-size: 1rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        border: 2px solid rgba(255, 255, 255, 0.5);
+        cursor: pointer;
+    }
+
+    .btn-outline-white:hover {
+        border-color: white;
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateY(-3px);
+    }
+
+    /* Sections */
+    .section {
+        padding: 80px 24px;
+    }
+
+    .section-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .section-label {
+        display: inline-block;
+        background: var(--verde-palido);
+        color: var(--verde-escuro);
+        padding: 6px 18px;
+        border-radius: 50px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 16px;
+    }
+
+    .section-title {
+        font-family: 'Playfair Display', serif;
+        font-size: clamp(1.8rem, 4vw, 2.8rem);
+        color: var(--verde-escuro);
+        font-weight: 900;
+        margin-bottom: 16px;
+    }
+
+    .section-sub {
+        color: #6c757d;
+        font-size: 1rem;
+        line-height: 1.7;
+        max-width: 600px;
+    }
+
+    #como {
+        background: var(--cinza-claro);
+    }
+
+    .steps-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 28px;
+        margin-top: 48px;
+    }
+
+    .step-card {
+        background: white;
+        border-radius: var(--radius);
+        padding: 35px 25px;
+        text-align: center;
+        box-shadow: var(--sombra);
+        transition: all 0.35s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .step-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, var(--verde-claro), var(--dourado));
+        transform: scaleX(0);
+        transition: transform 0.4s ease;
+    }
+
+    .step-card:hover::before {
+        transform: scaleX(1);
+    }
+
+    .step-card:hover {
+        transform: translateY(-8px);
+        box-shadow: var(--sombra-hover);
+    }
+
+    .step-num {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--verde-escuro), var(--verde-claro));
+        color: white;
+        font-family: 'Playfair Display', serif;
+        font-size: 1.6rem;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+    }
+
+    .step-card h3 {
+        font-size: 1.1rem;
+        font-weight: 800;
+        color: var(--verde-escuro);
+        margin-bottom: 10px;
+    }
+
+    .step-card p {
+        font-size: 0.88rem;
+        color: #6c757d;
+        line-height: 1.6;
+    }
+
+    /* Motivacional */
+    .motivacional {
+        background: linear-gradient(135deg, var(--verde-escuro), #0d3b1a);
+        padding: 70px 24px;
+        text-align: center;
+    }
+
+    .motivacional blockquote {
+        font-family: 'Playfair Display', serif;
+        font-size: clamp(1.3rem, 3.5vw, 2rem);
+        color: white;
+        font-style: italic;
+        max-width: 800px;
+        margin: 0 auto 20px;
+        line-height: 1.5;
+    }
+
+    .motivacional cite {
+        color: var(--dourado);
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
+
+    /* Formulário */
+    .form-container {
+        background: white;
+        border-radius: var(--radius);
+        padding: 40px;
+        margin-top: 48px;
+        box-shadow: var(--sombra);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .form-group {
+        margin-bottom: 22px;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--verde-escuro);
+        margin-bottom: 8px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 12px 16px;
+        border-radius: var(--radius-sm);
+        border: 2px solid #e9ecef;
+        background: white;
+        font-family: 'Nunito', sans-serif;
+        font-size: 0.92rem;
+        transition: all 0.3s ease;
+        outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        border-color: var(--verde-claro);
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+    }
+
+    .upload-area {
+        border: 2px dashed var(--verde-claro);
+        border-radius: var(--radius-sm);
+        padding: 40px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: var(--verde-palido);
+    }
+
+    .upload-area:hover {
+        background: rgba(76, 175, 80, 0.1);
+        border-color: var(--dourado);
+    }
+
+    .upload-area i {
+        font-size: 2.5rem;
+        color: var(--verde-claro);
+        margin-bottom: 12px;
+        display: block;
+    }
+
+    /* Ocorrências Grid */
+    .ocorrencias-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 30px;
+        margin-top: 48px;
+    }
+
+    .ocorrencia-card {
+        background: white;
+        border-radius: var(--radius);
+        overflow: hidden;
+        box-shadow: var(--sombra);
+        transition: all 0.35s ease;
+        cursor: pointer;
+    }
+
+    .ocorrencia-card:hover {
+        transform: translateY(-6px);
+        box-shadow: var(--sombra-hover);
+    }
+
+    .ocorrencia-img {
+        width: 100%;
+        height: 220px;
+        object-fit: cover;
+        background: linear-gradient(135deg, var(--verde-palido), #d4e6d5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .ocorrencia-img img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .ocorrencia-info {
+        padding: 22px;
+    }
+
+    .ocorrencia-titulo {
+        font-size: 1.1rem;
+        font-weight: 800;
+        color: var(--verde-escuro);
+        margin-bottom: 10px;
+    }
+
+    .ocorrencia-descricao {
+        font-size: 0.85rem;
+        color: #6c757d;
+        line-height: 1.55;
+        margin-bottom: 12px;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .ocorrencia-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 0.75rem;
+        color: #adb5bd;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+    }
+
+    .ocorrencia-status {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 50px;
+        font-size: 0.7rem;
+        font-weight: 700;
+    }
+
+    .status-pendente {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .status-em_analise {
+        background: #cfe2ff;
+        color: #084298;
+    }
+
+    .status-resolvido {
+        background: #d1e7dd;
+        color: #0f5132;
+    }
+
+    .btn-detalhes {
+        background: var(--verde-palido);
+        color: var(--verde-escuro);
+        border: none;
+        padding: 10px 18px;
+        border-radius: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        width: 100%;
+    }
+
+    .btn-detalhes:hover {
+        background: var(--verde-claro);
+        color: white;
+    }
+
+    /* Devs Grid */
+    .devs-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 30px;
+        margin-top: 48px;
+    }
+
+    .dev-card {
+        background: white;
+        border-radius: var(--radius);
+        overflow: hidden;
+        box-shadow: var(--sombra);
+        text-align: center;
+        transition: all 0.35s ease;
+    }
+
+    .dev-card:hover {
+        transform: translateY(-6px);
+        box-shadow: var(--sombra-hover);
+    }
+
+    .dev-photo-wrap {
+        width: 100%;
+        height: 200px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, var(--verde-escuro), var(--verde-medio));
+    }
+
+    .dev-avatar-ring {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        border: 4px solid rgba(255, 255, 255, 0.8);
+        padding: 4px;
+        background: rgba(255, 255, 255, 0.2);
+    }
+
+    .dev-avatar-img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background-size: cover;
+        background-position: center;
+    }
+
+    .dev-photo-badge {
+        position: absolute;
+        bottom: 15px;
+        right: 15px;
+        background: var(--dourado);
+        color: var(--verde-escuro);
+        font-size: 0.7rem;
+        font-weight: 800;
+        padding: 4px 12px;
+        border-radius: 50px;
+    }
+
+    .dev-info {
+        padding: 25px;
+    }
+
+    .dev-info h3 {
+        font-family: 'Playfair Display', serif;
+        font-size: 1.1rem;
+        color: var(--verde-escuro);
+        margin-bottom: 8px;
+    }
+
+    .dev-role {
+        display: inline-block;
+        background: var(--verde-palido);
+        color: var(--verde-escuro);
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 4px 12px;
+        border-radius: 50px;
+        margin-bottom: 12px;
+    }
+
+    .dev-info p {
+        font-size: 0.85rem;
+        color: #6c757d;
+        line-height: 1.5;
+    }
+
+    /* Footer */
+    footer {
+        background: var(--verde-escuro);
+        color: white;
+        padding: 60px 24px 30px;
+    }
+
+    .footer-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .footer-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr;
+        gap: 40px;
+        margin-bottom: 40px;
+    }
+
+    .footer-brand .logo-text {
+        color: white;
+        font-size: 1.4rem;
+        display: block;
+        margin-bottom: 15px;
+    }
+
+    .footer-brand p {
+        color: rgba(255, 255, 255, 0.65);
+        font-size: 0.88rem;
+        line-height: 1.7;
+    }
+
+    .footer-col h4 {
+        font-size: 0.9rem;
+        font-weight: 800;
+        margin-bottom: 18px;
+        color: var(--dourado);
+    }
+
+    .footer-col ul {
+        list-style: none;
+    }
+
+    .footer-col li {
+        margin-bottom: 10px;
+        color: rgba(255, 255, 255, 0.65);
+        font-size: 0.88rem;
+    }
+
+    .footer-col a {
+        color: rgba(255, 255, 255, 0.65);
+        text-decoration: none;
+        transition: color 0.3s;
+    }
+
+    .footer-col a:hover {
+        color: white;
+    }
+
+    .footer-bottom {
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        padding-top: 25px;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.45);
+        font-size: 0.8rem;
+    }
+
+    /* Modal */
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(5px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .modal-overlay.open {
+        display: flex;
+    }
+
+    .modal {
+        background: white;
+        border-radius: var(--radius);
+        padding: 35px 40px;
+        max-width: 550px;
+        width: 100%;
+        position: relative;
+        max-height: 90vh;
+        overflow-y: auto;
+        animation: modalIn 0.3s ease;
+    }
+
+    .modal::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .modal::-webkit-scrollbar-track {
+        background: var(--verde-palido);
+        border-radius: 10px;
+    }
+
+    .modal::-webkit-scrollbar-thumb {
+        background: var(--verde-claro);
+        border-radius: 10px;
+    }
+
+    #formCadastro {
+        max-height: 65vh;
+        overflow-y: auto;
+        padding-right: 8px;
+    }
+
+    #formCadastro::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    @keyframes modalIn {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .modal-close {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        background: var(--cinza-claro);
+        border: none;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .modal-close:hover {
+        background: var(--verde-palido);
+    }
+
+    .modal-tabs {
+        display: flex;
+        margin-bottom: 25px;
+        border: 2px solid var(--verde-menta);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+    }
+
+    .modal-tab {
+        flex: 1;
+        padding: 10px;
+        text-align: center;
+        cursor: pointer;
+        font-weight: 700;
+        background: white;
+        border: none;
+        transition: all 0.3s;
+    }
+
+    .modal-tab.active {
+        background: var(--verde-claro);
+        color: white;
+    }
+
+    .modal-detalhes {
+        max-width: 650px;
+    }
+
+    .modal-detalhes img {
+        width: 100%;
+        max-height: 400px;
+        object-fit: cover;
+        border-radius: var(--radius-sm);
+        margin-bottom: 20px;
+    }
+
+    .modal-footer {
+        text-align: center;
+        margin-top: 20px;
+        font-size: 0.8rem;
+        color: #888;
+    }
+
+    .modal-footer a {
+        color: var(--verde-claro);
+        text-decoration: none;
+    }
+
+    /* Scroll Top */
+    .scroll-top {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--verde-claro);
+        color: white;
+        border: none;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.3s ease;
+        box-shadow: var(--sombra);
+    }
+
+    .scroll-top.visible {
+        opacity: 1;
+        pointer-events: all;
+    }
+
+    .scroll-top:hover {
+        background: var(--verde-escuro);
+        transform: translateY(-3px);
+    }
+
+    .loading-spinner {
+        text-align: center;
+        padding: 50px;
+        color: var(--verde-escuro);
+    }
+
+    .loading-spinner i {
+        font-size: 2.5rem;
+    }
+
+    .no-data {
+        text-align: center;
+        padding: 50px;
+        color: var(--text-muted);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+        nav ul, .nav-btns, .user-info { display: none; }
+        .hamburger { display: flex; }
+        .footer-grid { grid-template-columns: 1fr; }
+        .devs-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 600px) {
+        nav {
+            padding: 0 20px;
+        }
+        .section {
+            padding: 50px 16px;
+        }
+        .form-container {
+            padding: 25px;
+        }
+        .devs-grid { grid-template-columns: 1fr; }
+        .ocorrencias-grid { grid-template-columns: 1fr; }
+        .modal {
+            padding: 25px 20px;
+            max-height: 95vh;
+        }
+        #formCadastro {
+            max-height: 60vh;
+        }
+        .form-row {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+        .hero-actions {
+            flex-direction: column;
+            align-items: center;
+        }
+        .step-card {
+            padding: 25px 20px;
+        }
+    }
+</style>
 </head>
 <body>
 
-<!-- Loading -->
 <div class="loading-bar"></div>
 
-<!-- Toast -->
 <div class="toast" id="toast">
     <i class="fas fa-check-circle"></i>
     <span id="toastMsg">Ação realizada com sucesso!</span>
 </div>
 
-<!-- NAVEGAÇÃO -->
 <nav>
     <a href="#home" class="logo">
         <div class="logo-icon">
@@ -61,7 +1122,6 @@
     </button>
 </nav>
 
-<!-- Mobile Menu -->
 <div class="mobile-menu" id="mobileMenu">
     <a href="#home" onclick="closeMenu()"><i class="fas fa-home"></i> Início</a>
     <a href="#como" onclick="closeMenu()"><i class="fas fa-info-circle"></i> Como Funciona</a>
@@ -76,7 +1136,6 @@
     </div>
 </div>
 
-<!-- HERO SECTION -->
 <section class="hero" id="home">
     <div class="hero-bg"></div>
     <div class="hero-leaves">
@@ -96,7 +1155,6 @@
     </div>
 </section>
 
-<!-- COMO FUNCIONA -->
 <section class="section" id="como">
     <div class="section-inner">
         <span class="section-label"><i class="fas fa-info-circle"></i> Passo a Passo</span>
@@ -132,13 +1190,11 @@
     </div>
 </section>
 
-<!-- MOTIVACIONAL -->
 <div class="motivacional">
     <blockquote>"A Terra não pertence ao homem; o homem pertence à Terra. Tudo está interligado."</blockquote>
     <cite>— Chefe Seattle · Adaptado para Angola Sustentável</cite>
 </div>
 
-<!-- FORMULÁRIO DE DENÚNCIA -->
 <section class="section" id="denuncia">
     <div class="section-inner">
         <span class="section-label"><i class="fas fa-edit"></i> Formulário</span>
@@ -207,7 +1263,6 @@
     </div>
 </section>
 
-<!-- OCORRÊNCIAS -->
 <section class="section" id="ocorrencias">
     <div class="section-inner">
         <span class="section-label"><i class="fas fa-newspaper"></i> Comunidade</span>
@@ -222,7 +1277,6 @@
     </div>
 </section>
 
-<!-- HISTÓRIA -->
 <section class="section" id="historia">
     <div class="section-inner">
         <span class="section-label"><i class="fas fa-book-open"></i> Sobre Nós</span>
@@ -233,7 +1287,6 @@
     </div>
 </section>
 
-<!-- EQUIPA -->
 <section class="section" id="devs">
     <div class="section-inner">
         <span class="section-label"><i class="fas fa-code"></i> A Equipa</span>
@@ -244,7 +1297,7 @@
             <div class="dev-card">
                 <div class="dev-photo-wrap">
                     <div class="dev-avatar-ring">
-                        <div class="dev-avatar-img" style="background-image: url('img/Gemini_Generated_Image_dz3h6rdz3h6rdz3h.png');"></div>
+                        <div class="dev-avatar-img" style="background-image: url('https://ui-avatars.com/api/?background=1a5c2a&color=fff&name=Renato+Malebo&size=120&length=2');"></div>
                     </div>
                     <div class="dev-photo-badge">CEO</div>
                 </div>
@@ -258,7 +1311,7 @@
             <div class="dev-card">
                 <div class="dev-photo-wrap">
                     <div class="dev-avatar-ring">
-                        <div class="dev-avatar-img" style="background-image: url('img/1778504430978.jpg');"></div>
+                        <div class="dev-avatar-img" style="background-image: url('https://ui-avatars.com/api/?background=1a5c2a&color=fff&name=Esmenio+Vieira&size=120&length=2');"></div>
                     </div>
                     <div class="dev-photo-badge">UI/UX</div>
                 </div>
@@ -272,7 +1325,7 @@
             <div class="dev-card">
                 <div class="dev-photo-wrap">
                     <div class="dev-avatar-ring">
-                        <div class="dev-avatar-img" style="background-image: url('https://ui-avatars.com/api/?background=0d3b1a&color=fff&name=Alberto+Tchipilica&size=120&length=2');"></div>
+                        <div class="dev-avatar-img" style="background-image: url('https://ui-avatars.com/api/?background=1a5c2a&color=fff&name=Alberto+Tchipilica&size=120&length=2');"></div>
                     </div>
                     <div class="dev-photo-badge">DB</div>
                 </div>
@@ -286,7 +1339,6 @@
     </div>
 </section>
 
-<!-- FOOTER -->
 <footer>
     <div class="footer-inner">
         <div class="footer-grid">
@@ -318,7 +1370,6 @@
     </div>
 </footer>
 
-<!-- MODAL LOGIN/CADASTRO -->
 <div class="modal-overlay" id="modalOverlay" onclick="closeModalIfBG(event)">
     <div class="modal" style="max-width: 550px;">
         <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
@@ -327,7 +1378,6 @@
             <button class="modal-tab" onclick="switchTab('cadastro')">Cadastrar</button>
         </div>
         
-        <!-- Login -->
         <div id="formLogin">
             <h2 style="font-family: 'Playfair Display', serif; color: var(--verde-escuro);">Bem-vindo de volta!</h2>
             <p style="margin-bottom: 20px; color: #666;">Entre na sua conta EcoTec Angola</p>
@@ -344,7 +1394,6 @@
             </button>
         </div>
         
-        <!-- Cadastro -->
         <div id="formCadastro" style="display: none;">
             <h2 style="font-family: 'Playfair Display', serif; color: var(--verde-escuro);">Criar Conta</h2>
             <p style="margin-bottom: 20px; color: #666;">Junte-se à comunidade EcoTec Angola</p>
@@ -394,7 +1443,6 @@
     </div>
 </div>
 
-<!-- MODAL DETALHES -->
 <div class="modal-overlay" id="detalhesModal" onclick="closeDetalhesModalIfBG(event)">
     <div class="modal modal-detalhes">
         <button class="modal-close" onclick="closeDetalhesModal()"><i class="fas fa-times"></i></button>
@@ -402,11 +1450,513 @@
     </div>
 </div>
 
-<!-- SCROLL TOP -->
 <button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
     <i class="fas fa-arrow-up"></i>
 </button>
 
-<script src="script.js"></script>
+<script>
+let currentUser = null;
+let fotoSelecionada = null;
+
+function showToast(msg, type = 'success') {
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMsg');
+    const icon = toast.querySelector('i');
+    
+    if (!toast || !toastMsg) return;
+    
+    if (type === 'error') {
+        if (icon) icon.className = 'fas fa-exclamation-circle';
+        toast.style.background = '#dc3545';
+    } else {
+        if (icon) icon.className = 'fas fa-check-circle';
+        toast.style.background = '#1a5c2a';
+    }
+    
+    toastMsg.textContent = msg;
+    toast.classList.add('show');
+    
+    setTimeout(() => {
+        toast.classList.remove('show');
+    }, 3000);
+}
+
+function toggleMenu() {
+    const menu = document.getElementById('mobileMenu');
+    if (menu) menu.classList.toggle('open');
+}
+
+function closeMenu() {
+    const menu = document.getElementById('mobileMenu');
+    if (menu) menu.classList.remove('open');
+}
+
+function openModal(tab) {
+    const modal = document.getElementById('modalOverlay');
+    if (modal) {
+        modal.classList.add('open');
+        switchTab(tab);
+    }
+}
+
+function closeModal() {
+    const modal = document.getElementById('modalOverlay');
+    if (modal) modal.classList.remove('open');
+}
+
+function closeModalIfBG(event) {
+    if (event.target === document.getElementById('modalOverlay')) {
+        closeModal();
+    }
+}
+
+function closeDetalhesModal() {
+    const modal = document.getElementById('detalhesModal');
+    if (modal) modal.classList.remove('open');
+}
+
+function closeDetalhesModalIfBG(event) {
+    if (event.target === document.getElementById('detalhesModal')) {
+        closeDetalhesModal();
+    }
+}
+
+function switchTab(tab) {
+    const formLogin = document.getElementById('formLogin');
+    const formCadastro = document.getElementById('formCadastro');
+    const tabs = document.querySelectorAll('.modal-tab');
+    
+    if (tab === 'login') {
+        if (formLogin) formLogin.style.display = 'block';
+        if (formCadastro) formCadastro.style.display = 'none';
+        if (tabs[0]) tabs[0].classList.add('active');
+        if (tabs[1]) tabs[1].classList.remove('active');
+    } else {
+        if (formLogin) formLogin.style.display = 'none';
+        if (formCadastro) formCadastro.style.display = 'block';
+        if (tabs[0]) tabs[0].classList.remove('active');
+        if (tabs[1]) tabs[1].classList.add('active');
+    }
+}
+
+async function login() {
+    const email = document.getElementById('loginEmail').value;
+    const senha = document.getElementById('loginSenha').value;
+
+    if (!email || !senha) {
+        showToast('Por favor, preencha todos os campos.', 'error');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, senha })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+            showToast('Autenticação bem-sucedida!', 'success');
+            
+            if (data.user && data.user.tipo === 'admin') {
+                window.location.replace('dashboard.html');
+            } else {
+                window.location.replace('index.html');
+            }
+        } else {
+            showToast(data.error || 'Credenciais inválidas.', 'error');
+        }
+    } catch (error) {
+        console.error('Erro no login:', error);
+        showToast('Erro ao conectar com o servidor do EcoTec.', 'error');
+    }
+}
+
+async function registrar() {
+    const primeiro_nome = document.getElementById('cadNome').value.trim();
+    const ultimo_nome = document.getElementById('cadSobrenome').value.trim();
+    const email = document.getElementById('cadEmail').value.trim();
+    const telefone = document.getElementById('cadTelefone').value.trim();
+    const bi = document.getElementById('cadBi').value.trim();
+    const senha = document.getElementById('cadSenha').value;
+    
+    if (!primeiro_nome || !ultimo_nome || !email || !bi || !senha) {
+        showToast('Preencha todos os campos obrigatórios (*)', 'error');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ primeiro_nome, ultimo_nome, email, senha, telefone, bi })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showToast('Conta criada com sucesso!');
+            closeModal();
+            window.location.replace('index.html');
+        } else {
+            showToast(data.error, 'error');
+        }
+    } catch (error) {
+        showToast('Erro ao registar utilizador', 'error');
+    }
+}
+
+async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    currentUser = null;
+    window.location.replace('index.html');
+}
+
+async function verificarSessao() {
+    try {
+        const response = await fetch('/api/auth/session');
+        const data = await response.json();
+        if (data.authenticated) {
+            currentUser = data.user;
+            atualizarInterface();
+        }
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+function atualizarInterface() {
+    const navBtns = document.getElementById('navBtns');
+    const userInfo = document.getElementById('userInfo');
+    const userName = document.getElementById('userName');
+    const btnDashboard = document.getElementById('btnDashboard');
+    
+    if (currentUser) {
+        if (navBtns) navBtns.style.display = 'none';
+        if (userInfo) userInfo.style.display = 'flex';
+        if (userName) userName.textContent = `Olá, ${currentUser.primeiro_nome}`;
+        
+        if (btnDashboard) {
+            if (currentUser.tipo === 'admin') {
+                btnDashboard.style.display = 'block';
+            } else {
+                btnDashboard.style.display = 'none';
+            }
+        }
+    } else {
+        if (navBtns) navBtns.style.display = 'flex';
+        if (userInfo) userInfo.style.display = 'none';
+        if (btnDashboard) btnDashboard.style.display = 'none';
+    }
+}
+
+async function carregarProvincias() {
+    try {
+        const response = await fetch('/api/locations/provincias');
+        const provincias = await response.json();
+        const select = document.getElementById('provincia');
+        if (!select) return;
+        
+        select.innerHTML = '<option value="">Selecione a província</option>';
+        provincias.forEach(p => {
+            select.innerHTML += `<option value="${p.id_provincia}">${p.nome_provincia}</option>`;
+        });
+        if (select.onchange) {
+            select.removeEventListener('change', carregarMunicipios);
+        }
+        select.addEventListener('change', carregarMunicipios);
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+async function carregarMunicipios() {
+    const idProvincia = document.getElementById('provincia').value;
+    const selectMunicipio = document.getElementById('municipio');
+    const selectBairro = document.getElementById('bairro');
+    
+    if (!selectMunicipio) return;
+    
+    if (!idProvincia) {
+        selectMunicipio.disabled = true;
+        selectMunicipio.innerHTML = '<option value="">Selecione primeiro a província</option>';
+        if (selectBairro) {
+            selectBairro.disabled = true;
+            selectBairro.innerHTML = '<option value="">Selecione primeiro o município</option>';
+        }
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/locations/municipios/${idProvincia}`);
+        const municipios = await response.json();
+        
+        selectMunicipio.disabled = false;
+        selectMunicipio.innerHTML = '<option value="">Selecione o município</option>';
+        municipios.forEach(m => {
+            selectMunicipio.innerHTML += `<option value="${m.id_municipio}">${m.nome_municipio}</option>`;
+        });
+        
+        if (selectBairro) {
+            selectBairro.disabled = true;
+            selectBairro.innerHTML = '<option value="">Selecione primeiro o município</option>';
+        }
+        
+        if (selectMunicipio.onchange) {
+            selectMunicipio.removeEventListener('change', carregarBairros);
+        }
+        selectMunicipio.addEventListener('change', carregarBairros);
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+async function carregarBairros() {
+    const idMunicipio = document.getElementById('municipio').value;
+    const selectBairro = document.getElementById('bairro');
+    
+    if (!selectBairro) return;
+    
+    if (!idMunicipio) {
+        selectBairro.disabled = true;
+        selectBairro.innerHTML = '<option value="">Selecione primeiro o município</option>';
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/locations/bairros/${idMunicipio}`);
+        const bairros = await response.json();
+        
+        selectBairro.disabled = false;
+        selectBairro.innerHTML = '<option value="">Selecione o bairro</option>';
+        bairros.forEach(b => {
+            selectBairro.innerHTML += `<option value="${b.id_bairro}">${b.nome_bairro}</option>`;
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+async function carregarCategorias() {
+    try {
+        const response = await fetch('/api/locations/categorias');
+        const categorias = await response.json();
+        const select = document.getElementById('categoria');
+        if (!select) return;
+        
+        select.innerHTML = '<option value="">Selecione a categoria</option>';
+        categorias.forEach(c => {
+            select.innerHTML += `<option value="${c.id_categoria}">${c.nome_categoria}</option>`;
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+function removerFoto() {
+    fotoSelecionada = null;
+    document.getElementById('fotoInput').value = '';
+    document.getElementById('previewFoto').style.display = 'none';
+    document.getElementById('previewImg').src = '';
+}
+
+document.getElementById('fotoInput')?.addEventListener('change', function(e) {
+    if (e.target.files && e.target.files[0]) {
+        fotoSelecionada = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            document.getElementById('previewImg').src = event.target.result;
+            document.getElementById('previewFoto').style.display = 'block';
+        };
+        reader.readAsDataURL(e.target.files[0]);
+    }
+});
+
+document.getElementById('denunciaForm')?.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    if (!currentUser) {
+        showToast('Faça login para enviar uma denúncia.', 'error');
+        openModal('login');
+        return;
+    }
+    
+    const titulo = document.getElementById('titulo').value;
+    const descricao = document.getElementById('descricao').value;
+    const id_categoria = document.getElementById('categoria').value;
+    const id_provincia = document.getElementById('provincia').value;
+    const id_municipio = document.getElementById('municipio').value;
+    const id_bairro = document.getElementById('bairro').value;
+    
+    if (!titulo || !descricao || !id_categoria || !id_provincia || !id_municipio || !id_bairro) {
+        showToast('Preencha todos os campos obrigatórios.', 'error');
+        return;
+    }
+    
+    let foto_url = null;
+    
+    if (fotoSelecionada) {
+        const formData = new FormData();
+        formData.append('foto', fotoSelecionada);
+        
+        try {
+            const uploadRes = await fetch('/api/upload', {
+                method: 'POST',
+                body: formData
+            });
+            const uploadData = await uploadRes.json();
+            if (uploadData.success) {
+                foto_url = uploadData.foto_url;
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+    
+    try {
+        const response = await fetch('/api/denuncias', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                titulo, descricao, foto_url,
+                id_categoria, id_provincia, id_municipio, id_bairro
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showToast('Denúncia enviada com sucesso!');
+            this.reset();
+            removerFoto();
+            carregarOcorrencias();
+            document.getElementById('provincia').value = '';
+            document.getElementById('municipio').innerHTML = '<option value="">Selecione primeiro a província</option>';
+            document.getElementById('bairro').innerHTML = '<option value="">Selecione primeiro o município</option>';
+        } else {
+            showToast(data.error || 'Erro ao enviar denúncia.', 'error');
+        }
+    } catch (error) {
+        showToast('Erro ao conectar com o servidor.', 'error');
+    }
+});
+
+async function carregarOcorrencias() {
+    const grid = document.getElementById('ocorrenciasGrid');
+    const loading = document.getElementById('loadingOcorrencias');
+    if (!grid) return;
+    
+    if (loading) loading.style.display = 'block';
+    
+    try {
+        const response = await fetch('/api/denuncias');
+        const ocorrencias = await response.json();
+        
+        if (loading) loading.style.display = 'none';
+        
+        if (ocorrencias.length === 0) {
+            grid.innerHTML = '<div class="no-data" style="text-align:center; padding:50px;">Nenhuma denúncia registrada ainda. Seja o primeiro a denunciar!</div>';
+            return;
+        }
+        
+        grid.innerHTML = ocorrencias.map(occ => {
+            let statusClass = '';
+            let statusText = '';
+            if (occ.status === 'pendente') { statusClass = 'status-pendente'; statusText = 'Pendente'; }
+            else if (occ.status === 'em_analise') { statusClass = 'status-em_analise'; statusText = 'Em Análise'; }
+            else { statusClass = 'status-resolvido'; statusText = 'Resolvido'; }
+            
+            return `
+                <div class="ocorrencia-card" onclick="verDetalhes(${occ.id_ocorrencia})">
+                    <div class="ocorrencia-img">
+                        ${occ.foto_url ? `<img src="${occ.foto_url}" alt="Foto da denúncia">` : '<i class="fas fa-image" style="font-size: 3rem; color: #a8d5b5;"></i>'}
+                    </div>
+                    <div class="ocorrencia-info">
+                        <h3 class="ocorrencia-titulo">${escapeHtml(occ.titulo)}</h3>
+                        <p class="ocorrencia-descricao">${escapeHtml(occ.descricao.substring(0, 120))}${occ.descricao.length > 120 ? '...' : ''}</p>
+                        <div class="ocorrencia-meta">
+                            <span><i class="fas fa-map-marker-alt"></i> ${escapeHtml(occ.nome_bairro || '—')}, ${escapeHtml(occ.nome_municipio || '—')}</span>
+                            <span><i class="fas fa-user"></i> ${escapeHtml(occ.autor_nome || 'Anónimo')}</span>
+                        </div>
+                        <div class="ocorrencia-status ${statusClass}">${statusText}</div>
+                        <button class="btn-detalhes">Ver Detalhes</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    } catch (error) {
+        if (loading) loading.style.display = 'none';
+        grid.innerHTML = '<div class="no-data" style="text-align:center; padding:50px;">Erro ao carregar denúncias.</div>';
+        console.error(error);
+    }
+}
+
+async function verDetalhes(id) {
+    try {
+        const response = await fetch(`/api/denuncias/${id}`);
+        const occ = await response.json();
+        
+        let statusClass = '';
+        let statusText = '';
+        if (occ.status === 'pendente') { statusClass = 'status-pendente'; statusText = 'Pendente'; }
+        else if (occ.status === 'em_analise') { statusClass = 'status-em_analise'; statusText = 'Em Análise'; }
+        else { statusClass = 'status-resolvido'; statusText = 'Resolvido'; }
+        
+        const modalContent = `
+            <div style="max-height: 70vh; overflow-y: auto; padding-right: 10px;">
+                ${occ.foto_url ? `<img src="${occ.foto_url}" alt="Foto" style="width:100%; max-height:300px; object-fit:cover; border-radius:12px; margin-bottom:20px;">` : ''}
+                <h2 style="color: var(--verde-escuro); margin-bottom: 15px;">${escapeHtml(occ.titulo)}</h2>
+                <div style="margin-bottom: 15px;">
+                    <span class="${statusClass}" style="display: inline-block; padding: 5px 15px; border-radius: 20px; font-size: 0.8rem; font-weight:700;">${statusText}</span>
+                </div>
+                <p style="line-height: 1.6; margin-bottom: 20px;">${escapeHtml(occ.descricao)}</p>
+                <div style="background: #f8fafc; padding: 15px; border-radius: 12px;">
+                    <p><strong><i class="fas fa-map-marker-alt"></i> Localização:</strong> ${escapeHtml(occ.nome_bairro || '—')}, ${escapeHtml(occ.nome_municipio || '—')}, ${escapeHtml(occ.nome_provincia || '—')}</p>
+                    <p><strong><i class="fas fa-tag"></i> Categoria:</strong> ${escapeHtml(occ.nome_categoria)}</p>
+                    <p><strong><i class="fas fa-user"></i> Denunciante:</strong> ${escapeHtml(occ.autor_nome)}</p>
+                    <p><strong><i class="fas fa-calendar"></i> Data:</strong> ${new Date(occ.data_ocorrencia).toLocaleString('pt-AO')}</p>
+                </div>
+            </div>
+        `;
+        
+        const modal = document.getElementById('detalhesModal');
+        const content = document.getElementById('detalhesContent');
+        if (modal && content) {
+            content.innerHTML = modalContent;
+            modal.classList.add('open');
+        }
+    } catch (error) {
+        console.error(error);
+        showToast('Erro ao carregar detalhes', 'error');
+    }
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+window.addEventListener('scroll', function() {
+    const scrollTop = document.getElementById('scrollTop');
+    if (scrollTop) {
+        if (window.scrollY > 300) {
+            scrollTop.classList.add('visible');
+        } else {
+            scrollTop.classList.remove('visible');
+        }
+    }
+});
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await verificarSessao();
+    await carregarProvincias();
+    await carregarCategorias();
+    await carregarOcorrencias();
+});
+</script>
 </body>
 </html>

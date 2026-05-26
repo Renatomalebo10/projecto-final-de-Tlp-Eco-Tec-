@@ -18,7 +18,7 @@ app.use(session({
     secret: 'ecotec_angola_secret_key',
     resave: false,
     saveUninitialized: false,
-    cookie: { secure: false, maxAge: 24 * 60 * 60 * 1000 } // 1 dia
+    cookie: { secure: false, maxAge: 24 * 60 * 60 * 1000 }
 }));
 
 // Conexão com a Base de Dados
@@ -38,6 +38,19 @@ const storage = multer.diskStorage({
     filename: (req, file, cb) => cb(null, Date.now() + path.extname(file.originalname))
 });
 const upload = multer({ storage });
+
+// ============================================
+// MIDDLEWARE DE VERIFICAÇÃO DE ADMIN
+// ============================================
+function isAdmin(req, res, next) {
+    if (!req.session.user) {
+        return res.status(401).json({ error: 'Não autenticado' });
+    }
+    if (req.session.user.tipo !== 'admin') {
+        return res.status(403).json({ error: 'Acesso negado. Apenas administradores.' });
+    }
+    next();
+}
 
 // ============================================
 // ROTAS DE AUTENTICAÇÃO
@@ -70,7 +83,7 @@ app.post('/api/auth/login', async (req, res) => {
         const u = rows[0];
         if (u.status === 'bloqueado') return res.status(403).json({ success: false, error: 'Esta conta encontra-se bloqueada pelo administrador.' });
 
-        const user = { id_usuario: u.id_usuario, nome: `${u.primeiro_nome} ${u.ultimo_nome}`, email: u.email, tipo: u.tipo, status: u.status };
+        const user = { id_usuario: u.id_usuario, primeiro_nome: u.primeiro_nome, ultimo_nome: u.ultimo_nome, nome: `${u.primeiro_nome} ${u.ultimo_nome}`, email: u.email, tipo: u.tipo, status: u.status };
         req.session.user = user;
         res.json({ success: true, user });
     } catch (err) {
@@ -95,14 +108,17 @@ app.get('/api/locations/provincias', async (req, res) => {
     const [rows] = await pool.query('SELECT * FROM provincia ORDER BY nome_provincia');
     res.json(rows);
 });
+
 app.get('/api/locations/municipios/:provinciaId', async (req, res) => {
     const [rows] = await pool.query('SELECT * FROM municipio WHERE id_provincia = ? ORDER BY nome_municipio', [req.params.provinciaId]);
     res.json(rows);
 });
+
 app.get('/api/locations/bairros/:municipioId', async (req, res) => {
     const [rows] = await pool.query('SELECT * FROM bairro WHERE id_municipio = ? ORDER BY nome_bairro', [req.params.municipioId]);
     res.json(rows);
 });
+
 app.get('/api/locations/categorias', async (req, res) => {
     const [rows] = await pool.query('SELECT * FROM categoria ORDER BY nome_categoria');
     res.json(rows);
@@ -119,7 +135,6 @@ app.post('/api/upload', upload.single('foto'), (req, res) => {
 // ============================================
 app.get('/api/denuncias', async (req, res) => {
     try {
-        // CORREÇÃO AQUI: Adicionado o o.id_usuario explicitamente no SELECT
         const query = `
             SELECT o.id_ocorrencia, o.titulo, o.descricao, o.foto_url, o.status, o.data_ocorrencia, o.id_usuario,
                    b.nome_bairro, m.nome_municipio, p.nome_provincia, c.nome_categoria,
@@ -138,7 +153,6 @@ app.get('/api/denuncias', async (req, res) => {
 
 app.get('/api/denuncias/:id', async (req, res) => {
     try {
-        // CORREÇÃO AQUI: Adicionado o o.id_usuario explicitamente no SELECT por ID
         const query = `
             SELECT o.*, b.nome_bairro, m.nome_municipio, p.nome_provincia, c.nome_categoria,
                    CONCAT(u.primeiro_nome, ' ', u.ultimo_nome) AS autor_nome
@@ -200,9 +214,9 @@ app.delete('/api/denuncias/:id', async (req, res) => {
 });
 
 // ============================================
-// ROTAS DE ADMINISTRAÇÃO (DASHBOARD)
+// ROTAS DE ADMINISTRAÇÃO (DASHBOARD) - Protegidas por isAdmin
 // ============================================
-app.get('/api/admin/stats', async (req, res) => {
+app.get('/api/admin/stats', isAdmin, async (req, res) => {
     try {
         const [[{total}]] = await pool.query('SELECT COUNT(*) as total FROM ocorrencia');
         const [[{pendentes}]] = await pool.query('SELECT COUNT(*) as pendentes FROM ocorrencia WHERE status="pendente"');
@@ -213,33 +227,89 @@ app.get('/api/admin/stats', async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.get('/api/admin/denuncias', async (req, res) => {
+app.get('/api/admin/charts-data', isAdmin, async (req, res) => {
+    try {
+        const [municipios] = await pool.query(`
+            SELECT m.nome_municipio, COUNT(o.id_ocorrencia) as total
+            FROM municipio m
+            LEFT JOIN ocorrencia o ON m.id_municipio = o.id_municipio
+            GROUP BY m.id_municipio
+            ORDER BY total DESC
+            LIMIT 10
+        `);
+        res.json({ municipios });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.get('/api/admin/denuncias', isAdmin, async (req, res) => {
     const query = `
-        SELECT o.id_ocorrencia, o.titulo, o.status, o.data_ocorrencia, c.nome_categoria,
-               CONCAT(u.primeiro_nome, ' ', u.ultimo_nome) AS autor_nome
+        SELECT o.id_ocorrencia, o.titulo, o.status, o.data_ocorrencia, o.descricao, o.id_categoria, o.id_provincia, o.id_municipio, o.id_bairro, c.nome_categoria,
+               CONCAT(u.primeiro_nome, ' ', u.ultimo_nome) AS autor_nome,
+               b.nome_bairro, m.nome_municipio, p.nome_provincia
         FROM ocorrencia o
         JOIN categoria c ON o.id_categoria = c.id_categoria
         JOIN usuario u ON o.id_usuario = u.id_usuario
+        LEFT JOIN bairro b ON o.id_bairro = b.id_bairro
+        LEFT JOIN municipio m ON o.id_municipio = m.id_municipio
+        LEFT JOIN provincia p ON o.id_provincia = p.id_provincia
         ORDER BY o.data_ocorrencia DESC`;
     const [rows] = await pool.query(query);
     res.json(rows);
 });
 
-app.put('/api/admin/denuncias/:id/status', async (req, res) => {
+app.put('/api/admin/denuncias/:id/status', isAdmin, async (req, res) => {
     const { status } = req.body;
     await pool.query('UPDATE ocorrencia SET status = ? WHERE id_ocorrencia = ?', [status, req.params.id]);
     res.json({ success: true });
 });
 
-app.get('/api/admin/usuarios', async (req, res) => {
+app.get('/api/admin/usuarios', isAdmin, async (req, res) => {
     const [rows] = await pool.query('SELECT id_usuario, primeiro_nome, ultimo_nome, email, telefone, bi, status, tipo, data_registro FROM usuario ORDER BY data_registro DESC');
     res.json(rows);
 });
 
-app.put('/api/admin/usuarios/:id/status', async (req, res) => {
+app.delete('/api/admin/usuarios/:id', isAdmin, async (req, res) => {
+    try {
+        await pool.query('DELETE FROM usuario WHERE id_usuario = ?', [req.params.id]);
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+app.put('/api/admin/usuarios/:id/status', isAdmin, async (req, res) => {
     const { status } = req.body;
     await pool.query('UPDATE usuario SET status = ? WHERE id_usuario = ?', [status, req.params.id]);
     res.json({ success: true });
+});
+
+app.get('/api/denuncia/:id/detalhes', isAdmin, async (req, res) => {
+    try {
+        const query = `
+            SELECT o.*, 
+                   CONCAT(u.primeiro_nome, ' ', u.ultimo_nome) AS autor_nome,
+                   u.email AS autor_email,
+                   u.telefone AS autor_telefone,
+                   c.nome_categoria,
+                   b.nome_bairro,
+                   m.nome_municipio,
+                   p.nome_provincia
+            FROM ocorrencia o
+            JOIN usuario u ON o.id_usuario = u.id_usuario
+            JOIN categoria c ON o.id_categoria = c.id_categoria
+            LEFT JOIN bairro b ON o.id_bairro = b.id_bairro
+            LEFT JOIN municipio m ON o.id_municipio = m.id_municipio
+            LEFT JOIN provincia p ON o.id_provincia = p.id_provincia
+            WHERE o.id_ocorrencia = ?
+        `;
+        const [rows] = await pool.query(query, [req.params.id]);
+        if (rows.length === 0) return res.status(404).json({ error: 'Denúncia não encontrada' });
+        res.json(rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 });
 
 const PORT = process.env.PORT || 3000;

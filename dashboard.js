@@ -1,34 +1,127 @@
 let currentUser = null;
+let instanceChartMuni = null;
+let instanceChartStatus = null;
+
+// Inicialização imediata ao carregar a dashboard
+document.addEventListener('DOMContentLoaded', async () => {
+    await verificarSessao();
+    await carregarStatsEDesenhar();
+    await carregarDenuncias();
+});
 
 async function verificarSessao() {
     try {
         const response = await fetch('/api/auth/session');
         const data = await response.json();
         if (!data.authenticated || data.user.tipo !== 'admin') {
-            window.location.href = 'index.html';
+            window.location.replace('index.html');
             return;
         }
         currentUser = data.user;
-    } catch (err) {
-        window.location.href = 'index.html';
+    } catch (error) {
+        window.location.replace('index.html');
     }
 }
 
 async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' });
-    window.location.href = 'index.html';
+    window.location.replace('index.html');
 }
 
-async function carregarStats() {
+// ============================================================
+// CARREGAMENTO DINÂMICO DOS GRÁFICOS DO MYSQL
+// ============================================================
+async function carregarStatsEDesenhar() {
     try {
+        // Puxa os contadores das tuas rotas existentes
         const response = await fetch('/api/admin/stats');
         const stats = await response.json();
-        document.getElementById('totalDenuncias').textContent = stats.totalDenuncias;
-        document.getElementById('pendentes').textContent = stats.pendentes;
-        document.getElementById('emAnalise').textContent = stats.emAnalise;
-        document.getElementById('resolvidos').textContent = stats.resolvidos;
-        document.getElementById('totalUsuarios').textContent = stats.totalUsuarios;
-    } catch (err) { console.error(err); }
+        
+        const total = stats.totalDenuncias || 0;
+        const p = stats.pendentes || 0;
+        const a = stats.emAnalise || 0;
+        const r = stats.resolvidos || 0;
+        const u = stats.totalUsuarios || 0;
+
+        // Altera o conteúdo na árvore DOM
+        document.getElementById('totalDenuncias').textContent = total;
+        document.getElementById('pendentes').textContent = p;
+        document.getElementById('emAnalise').textContent = a;
+        document.getElementById('resolvidos').textContent = r;
+        document.getElementById('totalUsuarios').textContent = u;
+
+        // Inicializa a construção dos gráficos dinâmicos
+        construirGraficoMunicipios();
+        construirGraficoStatus(p, a, r);
+
+    } catch (error) {
+        console.error('Erro ao carregar estatísticas:', error);
+    }
+}
+
+async function construirGraficoMunicipios() {
+    const canvas = document.getElementById('chartMunicipios');
+    if (!canvas) return;
+
+    if (instanceChartMuni) instanceChartMuni.destroy(); // Evita bugs de sobreposição de gráficos
+
+    let labelsMuni = ['Cazenga', 'Viana', 'Belas', 'Maianga', 'Kilamba Kiaxi'];
+    let dadosMuni = [0, 0, 0, 0, 0];
+
+    try {
+        const res = await fetch('/api/admin/charts-data');
+        if (res.ok) {
+            const apiData = await res.json();
+            if (apiData.municipios && apiData.municipios.length > 0) {
+                labelsMuni = apiData.municipios.map(m => m.nome_municipio);
+                dadosMuni = apiData.municipios.map(m => m.total);
+            }
+        }
+    } catch (err) {
+        console.error(err);
+    }
+
+    instanceChartMuni = new Chart(canvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: labelsMuni,
+            datasets: [{
+                data: dadosMuni,
+                backgroundColor: ['#1a5c2a', '#2d8a45', '#4caf50', '#81c784', '#a5d6a7'],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+
+function construirGraficoStatus(p, a, r) {
+    const canvas = document.getElementById('chartStatus');
+    if (!canvas) return;
+
+    if (instanceChartStatus) instanceChartStatus.destroy();
+
+    instanceChartStatus = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: ['Pendentes', 'Em Análise', 'Resolvidos'],
+            datasets: [{
+                label: 'Casos',
+                data: [p, a, r],
+                backgroundColor: ['#f9a825', '#2563eb', '#1a5c2a']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
 }
 
 async function carregarDenuncias() {
@@ -38,18 +131,18 @@ async function carregarDenuncias() {
         const tbody = document.getElementById('denunciasTableBody');
         
         if (denuncias.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" class="no-data">Nenhuma denúncia encontrada</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="no-data">Nenhuma denúncia registrada.</td></tr>';
             return;
         }
         
         tbody.innerHTML = denuncias.map(d => `
             <tr>
-                <td>${d.id_ocorrencia}</td>
-                <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(d.titulo)}</td>
-                <td>${escapeHtml(d.autor_nome)}</td>
+                <td>#${d.id_ocorrencia}</td>
+                <td><strong>${escapeHtml(d.titulo)}</strong></td>
+                <td>${escapeHtml(d.primeiro_nome || 'Anónimo')}</td>
                 <td>${escapeHtml(d.nome_categoria)}</td>
                 <td>
-                    <select class="status-select ${d.status}" onchange="atualizarStatus(${d.id_ocorrencia}, this.value)">
+                    <select onchange="atualizarStatus(${d.id_ocorrencia}, this.value)" style="padding: 4px; border-radius:4px;">
                         <option value="pendente" ${d.status === 'pendente' ? 'selected' : ''}>Pendente</option>
                         <option value="em_analise" ${d.status === 'em_analise' ? 'selected' : ''}>Em Análise</option>
                         <option value="resolvido" ${d.status === 'resolvido' ? 'selected' : ''}>Resolvido</option>
@@ -57,28 +150,42 @@ async function carregarDenuncias() {
                 </td>
                 <td>${new Date(d.data_ocorrencia).toLocaleDateString('pt-AO')}</td>
                 <td>
-                    <button class="btn-action view" onclick="window.open('index.html#ocorrencias', '_blank')" title="Ver Card">
-                        <i class="fas fa-eye"></i>
-                    </button>
+                    <button onclick="eliminarOcorrencia(${d.id_ocorrencia})" style="color:red; background:none; border:none; cursor:pointer;"><i class="fas fa-trash"></i></button>
                 </td>
             </tr>
         `).join('');
-    } catch (err) { console.error(err); }
+    } catch (error) {
+        console.error(error);
+    }
 }
 
-async function atualizarStatus(id, status) {
+async function atualizarStatus(id, novoStatus) {
     try {
         const response = await fetch(`/api/admin/denuncias/${id}/status`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status })
+            body: JSON.stringify({ status: novoStatus })
         });
-        const data = await response.json();
-        if (data.success) {
-            showToast('Estado da denúncia alterado!');
-            carregarStats();
+        if (response.ok) {
+            // Recarrega números e redesenha os gráficos em tempo real!
+            await carregarStatsEDesenhar(); 
         }
-    } catch (err) { showToast('Erro ao atualizar estado', 'error'); }
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+async function eliminarOcorrencia(id) {
+    if (!confirm('Excluir esta ocorrência permanentemente?')) return;
+    try {
+        const response = await fetch(`/api/denuncias/${id}`, { method: 'DELETE' });
+        if (response.ok) {
+            await carregarStatsEDesenhar();
+            await carregarDenuncias();
+        }
+    } catch (error) {
+        console.error(error);
+    }
 }
 
 async function carregarUsuarios() {
@@ -87,67 +194,27 @@ async function carregarUsuarios() {
         const usuarios = await response.json();
         const tbody = document.getElementById('usuariosTableBody');
         
-        if (usuarios.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" class="no-data">Nenhum usuário encontrado</td></tr>';
-            return;
-        }
-        
-        tbody.innerHTML = usuarios.map(u => {
-            const ehOProprioAdmin = currentUser && u.id_usuario === currentUser.id_usuario;
-            // REGRA DE SEGURANÇA EXIGIDA: Apenas utilizadores do tipo 'cidadao' podem ser bloqueados
-            const ehBloqueavel = u.tipo === 'cidadao' && !ehOProprioAdmin;
-            
-            return `
-                <tr>
-                    <td>${u.id_usuario}</td>
-                    <td>${escapeHtml(u.primeiro_nome + ' ' + u.ultimo_nome)}</td>
-                    <td>${escapeHtml(u.email)}</td>
-                    <td>${u.telefone || '-'}</td>
-                    <td>${escapeHtml(u.bi)}</td>
-                    <td>
-                        <span class="user-status-badge ${u.status}">${u.status === 'ativo' ? 'Ativo' : 'Bloqueado'}</span>
-                    </td>
-                    <td>${new Date(u.data_registro).toLocaleDateString('pt-AO')}</td>
-                    <td>
-                        ${ehBloqueavel ? `
-                            <button class="btn-action ${u.status === 'ativo' ? 'reject' : 'approve'}" 
-                                    onclick="toggleUsuarioStatus(${u.id_usuario}, '${u.status === 'ativo' ? 'bloqueado' : 'ativo'}')"
-                                    title="${u.status === 'ativo' ? 'Bloquear Usuário' : 'Ativar Usuário'}">
-                                <i class="fas ${u.status === 'ativo' ? 'fa-ban' : 'fa-check-circle'}"></i>
-                            </button>
-                        ` : `
-                            <button class="btn-action reject" style="opacity: 0.4; cursor: not-allowed; background-color: #6c757d;" 
-                                    title="Apenas contas de cidadãos comuns podem ser bloqueadas/alteradas" disabled>
-                                <i class="fas fa-user-shield"></i>
-                            </button>
-                        `}
-                    </td>
-                </tr>
-            `;
-        }).join('');
-    } catch (err) { console.error(err); }
-}
-
-async function toggleUsuarioStatus(id, novoStatus) {
-    try {
-        const response = await fetch(`/api/admin/usuarios/${id}/status`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: novoStatus })
-        });
-        const data = await response.json();
-        if (data.success) {
-            showToast(`Estado do utilizador alterado para: ${novoStatus}`);
-            carregarUsuarios();
-            carregarStats();
-        }
-    } catch (err) { showToast('Erro ao mudar estado do utilizador', 'error'); }
+        tbody.innerHTML = usuarios.map(u => `
+            <tr>
+                <td>#${u.id_usuario}</td>
+                <td>${escapeHtml(u.primeiro_nome)} ${escapeHtml(u.ultimo_nome)}</td>
+                <td>${escapeHtml(u.email)}</td>
+                <td>${u.telefone || '-'}</td>
+                <td>${escapeHtml(u.bi)}</td>
+                <td>${u.tipo}</td>
+                <td>${new Date(u.data_registro).toLocaleDateString('pt-AO')}</td>
+                <td><i class="fas fa-shield-alt"></i></td>
+            </tr>
+        `).join('');
+    } catch (error) {
+        console.error(error);
+    }
 }
 
 function switchTab(tab) {
     const denunciasTab = document.getElementById('denunciasTab');
     const usuariosTab = document.getElementById('usuariosTab');
-    const btns = document.querySelectorAll('.tab-btn');
+    const btns = document.querySelectorAll('.dashboard-tabs .tab-btn');
     
     btns.forEach(btn => btn.classList.remove('active'));
     
@@ -164,28 +231,9 @@ function switchTab(tab) {
     }
 }
 
-function showToast(msg, type = 'success') {
-    const toast = document.createElement('div');
-    toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${msg}`;
-    toast.style.cssText = `
-        position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
-        background: ${type === 'success' ? '#1a5c2a' : '#dc3545'}; color: white;
-        padding: 12px 24px; border-radius: 50px; font-weight: 600; z-index: 9999;
-        display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-    `;
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 3000);
-}
-
 function escapeHtml(text) {
     if (!text) return '';
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
 }
-
-document.addEventListener('DOMContentLoaded', async () => {
-    await verificarSessao();
-    await carregarStats();
-    await carregarDenuncias();
-});
