@@ -2,6 +2,7 @@ const express = require('express');
 const mysql = require('mysql2/promise');
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs');
 const session = require('express-session');
 const cors = require('cors');
 require('dotenv').config();
@@ -66,7 +67,7 @@ app.post('/api/auth/register', async (req, res) => {
             [primeiro_nome, ultimo_nome, email, senha, telefone, bi]
         );
 
-        const user = { id_usuario: result.insertId, nome: `${primeiro_nome} ${ultimo_nome}`, email, tipo: 'cidadao', status: 'ativo' };
+        const user = { id_usuario: result.insertId, primeiro_nome, ultimo_nome, email, tipo: 'cidadao', status: 'ativo' };
         req.session.user = user;
         res.json({ success: true, user });
     } catch (err) {
@@ -83,7 +84,15 @@ app.post('/api/auth/login', async (req, res) => {
         const u = rows[0];
         if (u.status === 'bloqueado') return res.status(403).json({ success: false, error: 'Esta conta encontra-se bloqueada pelo administrador.' });
 
-        const user = { id_usuario: u.id_usuario, primeiro_nome: u.primeiro_nome, ultimo_nome: u.ultimo_nome, nome: `${u.primeiro_nome} ${u.ultimo_nome}`, email: u.email, tipo: u.tipo, status: u.status };
+        const user = { 
+            id_usuario: u.id_usuario, 
+            primeiro_nome: u.primeiro_nome, 
+            ultimo_nome: u.ultimo_nome, 
+            nome: `${u.primeiro_nome} ${u.ultimo_nome}`, 
+            email: u.email, 
+            tipo: u.tipo, 
+            status: u.status 
+        };
         req.session.user = user;
         res.json({ success: true, user });
     } catch (err) {
@@ -169,6 +178,7 @@ app.get('/api/denuncias/:id', async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// CRIAR DENÚNCIA
 app.post('/api/denuncias', async (req, res) => {
     if (!req.session.user) return res.status(401).json({ success: false, error: 'Inicie sessão primeiro.' });
     const { titulo, descricao, foto_url, id_categoria, id_provincia, id_municipio, id_bairro } = req.body;
@@ -181,14 +191,24 @@ app.post('/api/denuncias', async (req, res) => {
     } catch (err) { res.status(500).json({ success: false, error: err.message }); }
 });
 
+// EDITAR DENÚNCIA (COM SUPORTE A IMAGEM)
 app.put('/api/denuncias/:id', async (req, res) => {
     if (!req.session.user) return res.status(401).json({ success: false, error: 'Inicie sessão primeiro.' });
     const { titulo, descricao, foto_url, id_categoria, id_provincia, id_municipio, id_bairro } = req.body;
     try {
-        const [verificar] = await pool.query('SELECT id_usuario FROM ocorrencia WHERE id_ocorrencia = ?', [req.params.id]);
+        const [verificar] = await pool.query('SELECT id_usuario, foto_url FROM ocorrencia WHERE id_ocorrencia = ?', [req.params.id]);
         if (verificar.length === 0) return res.status(404).json({ success: false, error: 'Denúncia não encontrada.' });
+        
         if (verificar[0].id_usuario !== req.session.user.id_usuario && req.session.user.tipo !== 'admin') {
-            return res.status(403).json({ success: false, error: 'Não tens permissão para editar esta denúncia.' });
+            return res.status(403).json({ success: false, error: 'Você só pode editar as suas próprias denúncias.' });
+        }
+
+        // Se a foto foi alterada, deleta a antiga do disco
+        if (foto_url !== verificar[0].foto_url && verificar[0].foto_url) {
+            const oldPhotoPath = path.join(__dirname, verificar[0].foto_url);
+            if (fs.existsSync(oldPhotoPath)) {
+                fs.unlinkSync(oldPhotoPath);
+            }
         }
 
         await pool.query(
@@ -199,13 +219,22 @@ app.put('/api/denuncias/:id', async (req, res) => {
     } catch (err) { res.status(500).json({ success: false, error: err.message }); }
 });
 
+// ELIMINAR DENÚNCIA
 app.delete('/api/denuncias/:id', async (req, res) => {
     if (!req.session.user) return res.status(401).json({ success: false, error: 'Inicie sessão primeiro.' });
     try {
-        const [verificar] = await pool.query('SELECT id_usuario FROM ocorrencia WHERE id_ocorrencia = ?', [req.params.id]);
+        const [verificar] = await pool.query('SELECT id_usuario, foto_url FROM ocorrencia WHERE id_ocorrencia = ?', [req.params.id]);
         if (verificar.length === 0) return res.status(404).json({ success: false, error: 'Denúncia não encontrada.' });
+        
         if (verificar[0].id_usuario !== req.session.user.id_usuario && req.session.user.tipo !== 'admin') {
-            return res.status(403).json({ success: false, error: 'Não podes eliminar uma denúncia que não te pertence.' });
+            return res.status(403).json({ success: false, error: 'Você só pode eliminar as suas próprias denúncias.' });
+        }
+
+        if (verificar[0].foto_url) {
+            const photoPath = path.join(__dirname, verificar[0].foto_url);
+            if (fs.existsSync(photoPath)) {
+                fs.unlinkSync(photoPath);
+            }
         }
 
         await pool.query('DELETE FROM ocorrencia WHERE id_ocorrencia = ?', [req.params.id]);
@@ -214,7 +243,7 @@ app.delete('/api/denuncias/:id', async (req, res) => {
 });
 
 // ============================================
-// ROTAS DE ADMINISTRAÇÃO (DASHBOARD) - Protegidas por isAdmin
+// ROTAS DE ADMINISTRAÇÃO
 // ============================================
 app.get('/api/admin/stats', isAdmin, async (req, res) => {
     try {
@@ -245,7 +274,8 @@ app.get('/api/admin/charts-data', isAdmin, async (req, res) => {
 
 app.get('/api/admin/denuncias', isAdmin, async (req, res) => {
     const query = `
-        SELECT o.id_ocorrencia, o.titulo, o.status, o.data_ocorrencia, o.descricao, o.id_categoria, o.id_provincia, o.id_municipio, o.id_bairro, c.nome_categoria,
+        SELECT o.id_ocorrencia, o.titulo, o.status, o.data_ocorrencia, o.descricao, o.id_categoria, o.id_provincia, o.id_municipio, o.id_bairro, o.id_usuario,
+               c.nome_categoria,
                CONCAT(u.primeiro_nome, ' ', u.ultimo_nome) AS autor_nome,
                b.nome_bairro, m.nome_municipio, p.nome_provincia
         FROM ocorrencia o
